@@ -231,7 +231,7 @@ function App() {
                 go("/auth");
               }}
             >
-              Log out
+              Sign Out
             </button>
           </div>
         </header>
@@ -260,7 +260,7 @@ function App() {
                 month: "short",
               })}
             </span>
-            <strong>â‚¹{total.toFixed(2)}</strong>
+            <strong>₹{total.toFixed(2)}</strong>
             <small>
               {sales.length} {sales.length === 1 ? "order" : "orders"}
             </small>
@@ -273,18 +273,18 @@ function App() {
           <article className="stat-card">
             <span>Items sold</span>
             <strong>{summary.reduce((n, x) => n + x.quantity, 0)}</strong>
-            <small>Units across todayâ€™s sales</small>
+            <small>Units across today’s sales</small>
           </article>
         </div>
         <section className="panel">
           <div className="panel-heading">
             <div>
               <span className="eyebrow">ACCOUNT SECURITY</span>
-              <h2>Set password recovery question</h2>
+              <h2>Set Security Question</h2>
             </div>
           </div>
           <p className="auth-copy">
-            Choose a question and an answer you can remember. Your answer is stored securely and never
+            Choose a security question and answer you can remember. Your answer is stored securely and never
             displayed again.
           </p>
           <form
@@ -314,7 +314,7 @@ function App() {
               <option value="first_pet">What was the name of your first pet?</option>
             </select>
             <input name="answer" placeholder="Your answer" autoComplete="off" required />
-            <button className="button primary">Save recovery question</button>
+            <button className="button primary">Save Security Question</button>
           </form>
         </section>
         {!profile && (
@@ -357,7 +357,7 @@ function App() {
                 type="number"
                 min="0.01"
                 step="0.01"
-                placeholder="Price â‚¹"
+                placeholder="Price ₹"
                 defaultValue={
                   editing ? menu.find((x) => x.id === editing)?.price : ""
                 }
@@ -387,12 +387,12 @@ function App() {
               {menu.length ? (
                 menu.map((item) => (
                   <div className="menu-row" key={item.id}>
-                    <div className="dish-icon">âœ³</div>
+                    <div className="dish-icon">✳</div>
                     <div className="dish-info">
                       <b>{item.name}</b>
                       <small>{item.description || "Menu item"}</small>
                     </div>
-                    <strong>â‚¹{Number(item.price).toFixed(2)}</strong>
+                    <strong>₹{Number(item.price).toFixed(2)}</strong>
                     <button
                       className="icon-button"
                       aria-label="Edit item"
@@ -401,7 +401,7 @@ function App() {
                         document.querySelector(".menu-form input")?.focus();
                       }}
                     >
-                      âœŽ
+                      ✎
                     </button>
                     <button
                       className="icon-button danger"
@@ -419,13 +419,13 @@ function App() {
                         }
                       }}
                     >
-                      Ã—
+                      ×
                     </button>
                   </div>
                 ))
               ) : (
                 <div className="empty-state">
-                  <span>âœ³</span>
+                  <span>✳</span>
                   <b>Your menu starts here</b>
                   <small>
                     Add your first item above to begin taking orders.
@@ -450,7 +450,7 @@ function App() {
                       <div className="order-row" key={x.id}>
                         <div className="dish-info">
                           <b>{x.name}</b>
-                          <small>â‚¹{Number(x.price).toFixed(2)} each</small>
+                          <small>₹{Number(x.price).toFixed(2)} each</small>
                         </div>
                         <div className="quantity">
                           <button
@@ -464,7 +464,7 @@ function App() {
                               })
                             }
                           >
-                            âˆ’
+                            −
                           </button>
                           <b>{quantities[x.id] || 0}</b>
                           <button
@@ -485,7 +485,7 @@ function App() {
                   <span>
                     Order total
                     <strong>
-                      â‚¹
+                      ₹
                       {menu
                         .reduce(
                           (n, x) =>
@@ -496,13 +496,13 @@ function App() {
                     </strong>
                   </span>
                   <button className="button primary" onClick={placeOrder}>
-                    Save order <span>â†’</span>
+                    Save order <span>→</span>
                   </button>
                 </div>
               </>
             ) : (
               <div className="empty-state">
-                <span>ï¼‹</span>
+                <span>+</span>
                 <b>Nothing to order yet</b>
                 <small>Add menu items to see them here.</small>
               </div>
@@ -513,7 +513,7 @@ function App() {
           <div className="panel-heading">
             <div>
               <span className="eyebrow">DAILY BREAKDOWN</span>
-              <h2>Whatâ€™s selling</h2>
+              <h2>What’s selling</h2>
             </div>
             <span className="count-pill">{summary.length} items</span>
           </div>
@@ -534,9 +534,9 @@ function App() {
                       <td>
                         <b>{x.name}</b>
                       </td>
-                      <td>â‚¹{Number(x.rate).toFixed(2)}</td>
+                      <td>₹{Number(x.rate).toFixed(2)}</td>
                       <td>{x.quantity}</td>
-                      <td className="amount">â‚¹{x.total.toFixed(2)}</td>
+                      <td className="amount">₹{x.total.toFixed(2)}</td>
                     </tr>
                   ))}
                 </tbody>
@@ -544,7 +544,7 @@ function App() {
             </div>
           ) : (
             <div className="empty-state compact">
-              <span>â—·</span>
+              <span>◷</span>
               <b>No sales for this date</b>
               <small>Saved orders will show up here.</small>
             </div>
@@ -583,7 +583,7 @@ function App() {
         }}>
           {recovery.step === "email" && <><label>Email address</label><input name="email" type="email" placeholder="you@business.com" required /></>}
           {recovery.step === "answer" && <><label>Email address</label><input value={recovery.email} readOnly /><label>{recovery.question}</label><input name="answer" autoComplete="off" required /></>}
-          {recovery.step === "password" && <><label>New password</label>{passwordInput("password", "Create a strong password", visiblePasswords, setVisiblePasswords)}<PasswordRules /><label>Confirm new password</label>{passwordInput("confirmPassword", "Re-enter your password", visiblePasswords, setVisiblePasswords)}</>}
+          {recovery.step === "password" && <><label>New password</label>{passwordInput("password", "Create a strong password", visiblePasswords, setVisiblePasswords)}<PasswordRules /><label>Confirm Password</label>{passwordInput("confirmPassword", "Re-enter your password", visiblePasswords, setVisiblePasswords)}</>}
           {recovery.step !== "email" && <button type="button" className="text-button" onClick={() => { setRecovery({ ...recovery, step: recovery.step === "password" ? "answer" : "email", resetToken: "" }); setNotice(""); }}>Back</button>}
           <button className="button primary full">{recovery.step === "email" ? "Continue" : recovery.step === "answer" ? "Verify answer" : "Reset password"}</button>
         </form>
@@ -612,7 +612,7 @@ function App() {
               calm workspace.
             </p>
             <div className="aside-note">
-              <span>âœ³</span>
+              <span>✳</span>
               <div>
                 <b>Everything in its place</b>
                 <small>Your menu, daily orders, and sales summary.</small>
@@ -638,8 +638,8 @@ function App() {
             </span>
             <h1>
               {route === "/register"
-                ? "Create your account"
-                : "Sign In to your business"}
+                ? "Sign Up"
+                : "Sign In to Your Business"}
             </h1>
             <p className="auth-copy">
               {route === "/register"
@@ -674,11 +674,11 @@ function App() {
               {route === "/register" ? <>{passwordField("password", "Create a strong password")}<PasswordRules /><label>Confirm Password</label>{passwordField("confirmPassword", "Re-enter your password")}<label>Security Question</label><select name="securityQuestion" value={form.securityQuestion || ""} onChange={(e) => setForm({ ...form, securityQuestion: e.target.value })} required><option value="">Choose a security question</option><option value="first_school">What was the name of your first school?</option><option value="birth_city">In which city were you born?</option><option value="mother_name">What is your mother's name?</option><option value="first_pet">What was the name of your first pet?</option></select><label>Security Answer</label><input name="securityAnswer" autoComplete="off" value={form.securityAnswer || ""} onChange={(e) => setForm({ ...form, securityAnswer: e.target.value })} required /></> : passwordField("password", "Password")}
               <button className="button primary full" disabled={busy}>
                 {busy
-                  ? "Please waitâ€¦"
+                  ? "Please wait…"
                   : route === "/register"
                     ? "Sign Up"
                     : "Sign In"}{" "}
-                <span>â†’</span>
+                <span>→</span>
               </button>
             </form>
             {notice && <p className="notice">{notice}</p>}
@@ -700,7 +700,7 @@ function App() {
             </p>
           </div>
           <div className="auth-bottom">
-            Â© 2026 BikriBook <span>Built for the way you work.</span>
+            © 2026 BikriBook <span>Built for the way you work.</span>
           </div>
         </div>
       </div>
@@ -723,7 +723,7 @@ function App() {
             Sign In
           </button>
           <button className="button primary" onClick={() => go("/register")}>
-            Get started <span>â†’</span>
+            Get started <span>→</span>
           </button>
         </div>
       </header>
@@ -747,7 +747,7 @@ function App() {
             className="button primary hero-button"
             onClick={() => go("/register")}
           >
-            Start for free <span>â†’</span>
+            Start for free <span>→</span>
           </button>
           <div className="hero-proof">
             <div className="avatar-stack">
@@ -768,19 +768,19 @@ function App() {
           <div className="preview-card">
             <div className="preview-head">
               <span>
-                <i></i> TODAYâ€™S OVERVIEW
+                <i></i> TODAY’S OVERVIEW
               </span>
-              <span className="preview-dots">â€¢â€¢â€¢</span>
+              <span className="preview-dots">•••</span>
             </div>
             <small className="preview-date">Wednesday, 5 December</small>
             <div className="preview-total">
               <div>
                 <small>Total sales</small>
                 <b>
-                  â‚¹8,450<span>.00</span>
+                  ₹8,450<span>.00</span>
                 </b>
               </div>
-              <span className="trend">â†— 12.8%</span>
+              <span className="trend">↗ 12.8%</span>
             </div>
             <div className="sparkline">
               <svg viewBox="0 0 420 104" preserveAspectRatio="none">
@@ -812,28 +812,28 @@ function App() {
             <div className="preview-items">
               <span>TOP SELLER</span>
               <div>
-                <span className="food-dot">âœ³</span>
+                <span className="food-dot">✳</span>
                 <b>Masala chai</b>
                 <small>24 cups</small>
-                <strong>â‚¹1,440</strong>
+                <strong>₹1,440</strong>
               </div>
               <div>
-                <span className="food-dot second">âœ³</span>
+                <span className="food-dot second">✳</span>
                 <b>Paneer roll</b>
                 <small>18 plates</small>
-                <strong>â‚¹2,160</strong>
+                <strong>₹2,160</strong>
               </div>
             </div>
           </div>
           <div className="floating-tag">
-            <span>âœ“</span>
+            <span>✓</span>
             <div>
               <b>Order saved</b>
               <small>Just now</small>
             </div>
           </div>
           <div className="floating-seal">
-            <span>âœ³</span>
+            <span>✳</span>
             <small>
               YOUR DAY,
               <br />
@@ -861,9 +861,9 @@ function App() {
         </div>
       </section>
       <footer className="landing-footer">
-        <span>âœ³ BikriBook</span>
+        <span>✳ BikriBook</span>
         <span>Small business. Big heart.</span>
-        <button onClick={() => go("/register")}>Letâ€™s get started â†’</button>
+        <button onClick={() => go("/register")}>Let’s get started →</button>
       </footer>
     </div>
   );

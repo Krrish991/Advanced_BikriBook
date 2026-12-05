@@ -61,7 +61,7 @@ function Register() {
         <input
           type="text"
           name="name"
-          placeholder="Full Name"
+          placeholder="Your name"
           value={formData.name}
           onChange={handleChange}
           required
@@ -73,7 +73,7 @@ function Register() {
         <input
           type="email"
           name="email"
-          placeholder="Email"
+          placeholder="Email address"
           value={formData.email}
           onChange={handleChange}
           required
@@ -85,7 +85,7 @@ function Register() {
         <input
           type={shown.password ? "text" : "password"}
           name="password"
-          placeholder="Password (minimum 8 characters)"
+          placeholder="Create a strong password"
           value={formData.password}
           onChange={handleChange}
           minLength={8}
@@ -110,7 +110,7 @@ function Register() {
         <br />
 
         <button type="submit" disabled={loading}>
-          {loading ? "Creating Account..." : "Sign Up"}
+          {loading ? "Please wait…" : "Sign Up"}
         </button>
       </form>
 
