@@ -19,11 +19,6 @@ public class BusinessProfile {
     @Column(nullable = false)
     private String ownerName;
 
-    private String phoneNumber;
-
-    @Column(length = 500)
-    private String address;
-
     public Long getId() {
         return id;
     }
@@ -52,19 +47,4 @@ public class BusinessProfile {
         ownerName = v;
     }
 
-    public String getPhoneNumber() {
-        return phoneNumber;
-    }
-
-    public void setPhoneNumber(String v) {
-        phoneNumber = v;
-    }
-
-    public String getAddress() {
-        return address;
-    }
-
-    public void setAddress(String v) {
-        address = v;
-    }
 }

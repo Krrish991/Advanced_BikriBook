@@ -664,6 +664,13 @@
   gap: 15px;
   margin-bottom: 20px;
 }
+.business-name {
+  margin: 0 0 22px;
+  color: #304337;
+  font: 700 clamp(22px, 3vw, 32px)/1.25 Manrope, sans-serif;
+  letter-spacing: -0.8px;
+  text-align: center;
+}
 .stat-card {
   padding: 19px 21px;
   background: white;

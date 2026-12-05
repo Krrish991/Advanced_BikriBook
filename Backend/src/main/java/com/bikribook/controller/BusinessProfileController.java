@@ -25,9 +25,7 @@ public class BusinessProfileController {
         return profiles
                 .findByUserId(user(a).getId())
                 .<Object>map(
-                        p ->
-                                new Response(
-                                        p.getBusinessName(), p.getOwnerName(), p.getPhoneNumber(), p.getAddress()))
+                        p -> new Response(p.getBusinessName(), p.getOwnerName()))
                 .orElse(null);
     }
 
@@ -38,10 +36,8 @@ public class BusinessProfileController {
         p.setUser(u);
         p.setBusinessName(r.businessName());
         p.setOwnerName(r.ownerName());
-        p.setPhoneNumber(r.phoneNumber());
-        p.setAddress(r.address());
         profiles.save(p);
-        return new Response(p.getBusinessName(), p.getOwnerName(), p.getPhoneNumber(), p.getAddress());
+        return new Response(p.getBusinessName(), p.getOwnerName());
     }
 
     private User user(Authentication a) {
@@ -51,11 +47,7 @@ public class BusinessProfileController {
     }
 
     public record Request(
-            @NotBlank String businessName,
-            @NotBlank String ownerName,
-            String phoneNumber,
-            String address) {}
+            @NotBlank String businessName, @NotBlank String ownerName) {}
 
-    public record Response(
-            String businessName, String ownerName, String phoneNumber, String address) {}
+    public record Response(String businessName, String ownerName) {}
 }

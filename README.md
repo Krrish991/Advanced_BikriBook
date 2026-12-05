@@ -21,6 +21,10 @@ $env:JWT_SECRET = "<random secret of at least 32 characters>"
 
 `application.properties` is gitignored. The default URL and username are local development defaults; there is no default database password. Hibernate updates the schema on startup.
 
+## Business profile schema migration
+
+Before deploying the updated backend, apply `Backend/src/main/resources/db/migration/V1__remove_business_profile_contact_columns.sql` to the configured PostgreSQL database. It drops only `business_profiles.phone_number` and `business_profiles.address`; existing profile rows and relationships are preserved. This repository does not configure an automatic migration runner, so apply the script once with `psql` (or an equivalent PostgreSQL client). The statements are safe to rerun.
+
 ## Start
 
 In one terminal:

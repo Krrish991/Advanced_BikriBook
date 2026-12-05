@@ -124,6 +124,7 @@ function App() {
           method: "POST",
           body: JSON.stringify(form),
         });
+        setProfile(null);
         localStorage.setItem("bikribook-token", d.token);
         setToken(d.token);
         setUserName(d.user.name);
@@ -181,11 +182,11 @@ function App() {
     e.preventDefault();
     const body = Object.fromEntries(new FormData(e.currentTarget));
     try {
-      await request("/api/business-profile", {
+      const savedProfile = await request("/api/business-profile", {
         method: "PUT",
         body: JSON.stringify(body),
       });
-      await load();
+      setProfile(savedProfile);
       setNotice("Business profile saved");
     } catch (e2) {
       setNotice(e2.message);
@@ -228,6 +229,7 @@ function App() {
               onClick={() => {
                 localStorage.removeItem("bikribook-token");
                 setToken(null);
+                setProfile(null);
                 go("/auth");
               }}
             >
@@ -250,6 +252,11 @@ function App() {
             />
           </label>
         </section>
+        {profile?.businessName && (
+          <div className="business-name" aria-live="polite">
+            {profile.businessName}
+          </div>
+        )}
         {notice && <div className="notice">{notice}</div>}
         <div className="stats">
           <article className="stat-card accent-card">
@@ -287,8 +294,6 @@ function App() {
             <form className="form-grid" onSubmit={saveProfile}>
               <input name="businessName" placeholder="Business name" required />
               <input name="ownerName" placeholder="Owner name" required />
-              <input name="phoneNumber" placeholder="Phone number" />
-              <input name="address" placeholder="Address" />
               <button className="button primary">Save profile</button>
             </form>
           </section>
