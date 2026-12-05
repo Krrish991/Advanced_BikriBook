@@ -31,7 +31,7 @@ public class PasswordResetController {
     private static final Map<String, String> QUESTIONS = Map.of(
             "first_school", "What was the name of your first school?",
             "birth_city", "In which city were you born?",
-            "mother_maiden_name", "What is your mother's maiden name?",
+            "mother_name", "What is your mother's name?",
             "first_pet", "What was the name of your first pet?");
     private final UserRepository users;
     private final SecurityAnswerRepository answers;
