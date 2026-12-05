@@ -1,53 +1,12 @@
-
 package com.bikribook.controller;
-
-import com.bikribook.dto.RegisterRequest;
-import com.bikribook.entity.User;
-import com.bikribook.service.UserService;
-
-import jakarta.validation.Valid;
-
-import org.springframework.http.HttpStatus;
-import org.springframework.http.ResponseEntity;
-import org.springframework.web.bind.annotation.*;
-
-import java.util.Map;
-
-@RestController
-@RequestMapping("/api/auth")
-@CrossOrigin(origins = "http://localhost:5173")
+import com.bikribook.dto.RegisterRequest; import com.bikribook.entity.User; import com.bikribook.repository.UserRepository; import com.bikribook.security.JwtService; import com.bikribook.service.UserService;
+import jakarta.validation.Valid; import org.springframework.http.*; import org.springframework.security.crypto.password.PasswordEncoder; import org.springframework.web.bind.annotation.*; import java.util.Map;
+@RestController @RequestMapping("/api/auth") @CrossOrigin(origins="http://localhost:5173")
 public class AuthController {
-
-    private final UserService userService;
-
-    public AuthController(UserService userService) {
-        this.userService = userService;
-    }
-
-    @PostMapping("/register")
-    public ResponseEntity<?> register(
-            @Valid @RequestBody RegisterRequest request) {
-
-        try {
-            User user = userService.registerUser(
-                request.getName(),
-                request.getEmail(),
-                request.getPassword()
-            );
-
-            return ResponseEntity.status(HttpStatus.CREATED).body(
-                Map.of(
-                    "message", "Registration successful!",
-                    "id", user.getId(),
-                    "name", user.getName(),
-                    "email", user.getEmail()
-                )
-            );
-
-        } catch (IllegalArgumentException e) {
-            return ResponseEntity.badRequest().body(
-                Map.of("message", e.getMessage())
-            );
-        }
-    }
+ private final UserService service; private final UserRepository users; private final PasswordEncoder encoder; private final JwtService jwt;
+ public AuthController(UserService s,UserRepository u,PasswordEncoder e,JwtService j){service=s;users=u;encoder=e;jwt=j;}
+ @PostMapping("/register") public ResponseEntity<?> register(@Valid @RequestBody RegisterRequest r){try{User u=service.registerUser(r.getName(),r.getEmail(),r.getPassword());return ResponseEntity.status(201).body(Map.of("message","Registration successful","id",u.getId(),"name",u.getName(),"email",u.getEmail()));}catch(IllegalArgumentException e){return ResponseEntity.badRequest().body(Map.of("message",e.getMessage()));}}
+ @PostMapping("/login") public ResponseEntity<?> login(@RequestBody LoginBody r){User u=users.findByEmail(r.email()==null?"":r.email().trim().toLowerCase()).orElse(null);if(u==null||r.password()==null||!encoder.matches(r.password(),u.getPassword()))return ResponseEntity.status(401).body(Map.of("message","Invalid email or password"));return ResponseEntity.ok(Map.of("token",jwt.generate(u.getEmail()),"user",Map.of("id",u.getId(),"name",u.getName(),"email",u.getEmail())));}
+ @PostMapping("/logout") public ResponseEntity<?> logout(){return ResponseEntity.ok(Map.of("message","Logged out"));}
+ public record LoginBody(String email,String password){}
 }

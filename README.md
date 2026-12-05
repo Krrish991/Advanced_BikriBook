@@ -1,0 +1,54 @@
+# BikriBook
+
+BikriBook is a React/Vite frontend and Spring Boot 4.1.3 API for tracking a small business menu, orders, and daily sales.
+
+## Requirements
+
+- Java 21
+- PostgreSQL
+- Node.js 20.19+ (or 22.12+) and npm
+
+## Configure the backend
+
+Create a PostgreSQL database named `bikribook_db`, then set environment variables before starting Spring:
+
+```powershell
+$env:DATABASE_URL = "jdbc:postgresql://localhost:5432/bikribook_db"
+$env:DATABASE_USERNAME = "postgres"
+$env:DATABASE_PASSWORD = "<your local PostgreSQL password>"
+$env:JWT_SECRET = "<random secret of at least 32 characters>"
+```
+
+`application.properties` is gitignored. The default URL and username are local development defaults; there is no default database password. Hibernate updates the schema on startup.
+
+## Start
+
+In one terminal:
+
+```powershell
+cd Backend
+.\mvnw.cmd spring-boot:run
+```
+
+In another:
+
+```powershell
+cd frontend
+$env:VITE_API_URL = "http://localhost:8081"
+npm install
+npm run dev
+```
+
+Open the Vite URL shown in the terminal (normally http://localhost:5173).
+
+## API overview
+
+- `POST /api/auth/register`, `POST /api/auth/login`, `POST /api/auth/logout`
+- `GET|PUT /api/business-profile`
+- `GET|POST /api/menu-items`, `PUT|DELETE /api/menu-items/{id}`
+- `GET /api/sales?date=YYYY-MM-DD`, `POST /api/sales`
+- `POST /api/password-reset/request`, `POST /api/password-reset/reset`
+- Authenticated security answer enrollment: `POST /api/password-reset/security-answers`
+
+Protected calls use `Authorization: Bearer <token>`. Password reset answers use keys such as `first_school` and `birth_city`; clients should enroll these keys and send the same keys during reset.
+
