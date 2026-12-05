@@ -1,4 +1,3 @@
-
 package com.bikribook.dto;
 
 import jakarta.validation.constraints.Email;

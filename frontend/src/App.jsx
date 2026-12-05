@@ -1,42 +1,889 @@
-import { useCallback, useEffect, useMemo, useState } from 'react'
-import './App.css'
+import { useCallback, useEffect, useMemo, useState } from "react";
+import "./App.css";
 
-const API = import.meta.env.VITE_API_URL || 'http://localhost:8081'
+const API = import.meta.env.VITE_API_URL || "http://localhost:8081";
 async function request(path, options = {}) {
-  const token = localStorage.getItem('bikribook-token')
-  const res = await fetch(`${API}${path}`, { ...options, headers: { 'Content-Type': 'application/json', ...(token ? { Authorization: `Bearer ${token}` } : {}), ...options.headers } })
-  const text = await res.text(); let data; try { data = text ? JSON.parse(text) : {} } catch { data = { message: text } }
-  if (!res.ok) { if (res.status === 401) { localStorage.removeItem('bikribook-token'); if (location.pathname === '/dashboard') location.href = '/auth' } throw new Error(data.message || Object.values(data).join(', ') || 'Request failed') }
-  return data
+  const token = localStorage.getItem("bikribook-token");
+  const res = await fetch(`${API}${path}`, {
+    ...options,
+    headers: {
+      "Content-Type": "application/json",
+      ...(token ? { Authorization: `Bearer ${token}` } : {}),
+      ...options.headers,
+    },
+  });
+  const text = await res.text();
+  let data;
+  try {
+    data = text ? JSON.parse(text) : {};
+  } catch {
+    data = { message: text };
+  }
+  if (!res.ok) {
+    if (res.status === 401) {
+      localStorage.removeItem("bikribook-token");
+      if (location.pathname === "/dashboard") location.href = "/auth";
+    }
+    throw new Error(
+      data.message || Object.values(data).join(", ") || "Request failed",
+    );
+  }
+  return data;
 }
 function App() {
-  const [route, setRoute] = useState(location.pathname), [token, setToken] = useState(localStorage.getItem('bikribook-token'))
-  const [notice, setNotice] = useState(''), [busy, setBusy] = useState(false), [userName, setUserName] = useState('')
-  const [menu, setMenu] = useState([]), [sales, setSales] = useState([]), [profile, setProfile] = useState(null)
-  const [date, setDate] = useState(new Date().toISOString().slice(0, 10)), [quantities, setQuantities] = useState({}), [editing, setEditing] = useState(null)
-  const [form, setForm] = useState({ name: '', email: '', password: '' })
-  const go = path => { history.pushState({}, '', path); setRoute(path); setNotice('') }
-  useEffect(() => { const pop = () => setRoute(location.pathname); addEventListener('popstate', pop); return () => removeEventListener('popstate', pop) }, [])
-  const load = useCallback(async () => { if (!token) return; try { const [m, s, p] = await Promise.all([request('/api/menu-items'), request(`/api/sales?date=${date}`), request('/api/business-profile')]); setMenu(m); setSales(s.sales || s); setProfile(p); } catch (e) { if (!e.message.includes('404')) setNotice(e.message) } }, [token, date])
-  useEffect(() => { if (route === '/dashboard' && token) { const id = setTimeout(() => load(), 0); return () => clearTimeout(id) } }, [route, token, load])
-  const summary = useMemo(() => { const rows = new Map(); sales.forEach(s => (s.items || []).forEach(i => { const key = `${i.itemName}-${i.rate}`; const v = rows.get(key) || { name: i.itemName, rate: i.rate, quantity: 0, total: 0 }; v.quantity += i.quantity; v.total += Number(i.subtotal); rows.set(key, v) })); return [...rows.values()] }, [sales])
-  const total = sales.reduce((n, s) => n + Number(s.total || 0), 0)
-  async function submitAuth(e, mode) { e.preventDefault(); setBusy(true); setNotice(''); try { if (mode === 'register') { await request('/api/auth/register', { method: 'POST', body: JSON.stringify(form) }); setNotice('Account created. Please sign in.'); go('/auth') } else { const d = await request('/api/auth/login', { method: 'POST', body: JSON.stringify(form) }); localStorage.setItem('bikribook-token', d.token); setToken(d.token); setUserName(d.user.name); go('/dashboard') } } catch (e2) { setNotice(e2.message) } finally { setBusy(false) } }
-  async function saveMenu(e) { e.preventDefault(); const body = { name: e.currentTarget.name.value, price: Number(e.currentTarget.price.value), description: e.currentTarget.description.value, active: true }; try { await request(editing ? `/api/menu-items/${editing}` : '/api/menu-items', { method: editing ? 'PUT' : 'POST', body: JSON.stringify(body) }); setEditing(null); e.currentTarget.reset(); await load(); setNotice('Menu item saved') } catch (e2) { setNotice(e2.message) } }
-  async function placeOrder() { const items = menu.filter(x => quantities[x.id] > 0).map(x => ({ itemName: x.name, quantity: quantities[x.id], rate: x.price })); if (!items.length) return; try { await request('/api/sales', { method: 'POST', body: JSON.stringify({ items }) }); setQuantities({}); await load(); setNotice('Order recorded') } catch (e) { setNotice(e.message) } }
-  async function saveProfile(e) { e.preventDefault(); const body = Object.fromEntries(new FormData(e.currentTarget)); try { await request('/api/business-profile', { method: 'PUT', body: JSON.stringify(body) }); await load(); setNotice('Business profile saved') } catch (e2) { setNotice(e2.message) } }
-  const field = (key, placeholder, type = 'text', required = true) => <input required={required} type={type} placeholder={placeholder} value={form[key]} onChange={e => setForm({ ...form, [key]: e.target.value })} />
-  if (route === '/dashboard' && token) return <main className="app-shell"><header className="topbar"><a className="brand" href="/" onClick={e => { e.preventDefault(); go('/') }}><span className="brand-mark">B</span>BikriBook</a><div className="user-area"><span>{userName || 'Your business'}</span><button className="button ghost" onClick={() => { localStorage.removeItem('bikribook-token'); setToken(null); go('/auth') }}>Log out</button></div></header>
-    <section className="welcome"><div><span className="eyebrow">YOUR BUSINESS, AT A GLANCE</span><h1>Good day{userName ? `, ${userName.split(' ')[0]}` : ''}.</h1><p>Keep your menu, orders, and daily sales in one simple place.</p></div><label className="date-control">Sales date<input type="date" value={date} onChange={e => setDate(e.target.value)} /></label></section>
-    {notice && <div className="notice">{notice}</div>}
-    <div className="stats"><article className="stat-card accent-card"><span>Sales on {new Date(`${date}T12:00:00`).toLocaleDateString('en-IN',{day:'numeric',month:'short'})}</span><strong>₹{total.toFixed(2)}</strong><small>{sales.length} {sales.length === 1 ? 'order' : 'orders'}</small></article><article className="stat-card"><span>Menu items</span><strong>{menu.length}</strong><small>Ready to add to an order</small></article><article className="stat-card"><span>Items sold</span><strong>{summary.reduce((n, x) => n + x.quantity, 0)}</strong><small>Units across today’s sales</small></article></div>
-    <section className="panel"><div className="panel-heading"><div><span className="eyebrow">ACCOUNT SECURITY</span><h2>Set password recovery answers</h2></div></div><p className="auth-copy">Choose answers you can remember. They are stored securely and never displayed again.</p><form className="form-grid" onSubmit={async e=>{e.preventDefault();const f=new FormData(e.currentTarget);try{await request('/api/password-reset/security-answers',{method:'POST',body:JSON.stringify({answers:{first_school:f.get('first_school'),birth_city:f.get('birth_city')}})});e.currentTarget.reset();setNotice('Recovery answers saved')}catch(err){setNotice(err.message)}}}><input name="first_school" placeholder="Your first school" required/><input name="birth_city" placeholder="City you were born in" required/><button className="button primary">Save recovery answers</button></form></section>
-    {!profile && <section className="panel profile-panel"><div className="panel-heading"><div><span className="eyebrow">GET STARTED</span><h2>Set up your business</h2></div></div><form className="form-grid" onSubmit={saveProfile}><input name="businessName" placeholder="Business name" required/><input name="ownerName" placeholder="Owner name" required/><input name="phoneNumber" placeholder="Phone number"/><input name="address" placeholder="Address"/><button className="button primary">Save profile</button></form></section>}
-    <div className="content-grid"><section className="panel"><div className="panel-heading"><div><span className="eyebrow">YOUR CATALOG</span><h2>Menu management</h2></div><span className="count-pill">{menu.length} items</span></div><form className="menu-form" onSubmit={saveMenu}><input name="name" placeholder="Item name" defaultValue={editing ? menu.find(x=>x.id===editing)?.name : ''} required/><input name="price" type="number" min="0.01" step="0.01" placeholder="Price ₹" defaultValue={editing ? menu.find(x=>x.id===editing)?.price : ''} required/><input name="description" placeholder="Description (optional)" defaultValue={editing ? menu.find(x=>x.id===editing)?.description : ''}/><button className="button primary">{editing ? 'Update item' : 'Add item'}</button>{editing && <button className="button ghost" type="button" onClick={()=>setEditing(null)}>Cancel</button>}</form><div className="menu-list">{menu.length ? menu.map(item=><div className="menu-row" key={item.id}><div className="dish-icon">✳</div><div className="dish-info"><b>{item.name}</b><small>{item.description || 'Menu item'}</small></div><strong>₹{Number(item.price).toFixed(2)}</strong><button className="icon-button" aria-label="Edit item" onClick={()=>{setEditing(item.id);document.querySelector('.menu-form input')?.focus()}}>✎</button><button className="icon-button danger" aria-label="Delete item" onClick={async()=>{if(confirm(`Delete ${item.name}?`)){try{await request(`/api/menu-items/${item.id}`,{method:'DELETE'});await load()}catch(e){setNotice(e.message)}}}}>×</button></div>):<div className="empty-state"><span>✳</span><b>Your menu starts here</b><small>Add your first item above to begin taking orders.</small></div>}</div></section>
-    <section className="panel order-panel"><div className="panel-heading"><div><span className="eyebrow">NEW TRANSACTION</span><h2>Build an order</h2></div></div>{menu.filter(x=>x.active!==false).length ? <><div className="order-list">{menu.filter(x=>x.active!==false).map(x=><div className="order-row" key={x.id}><div className="dish-info"><b>{x.name}</b><small>₹{Number(x.price).toFixed(2)} each</small></div><div className="quantity"><button onClick={()=>setQuantities({...quantities,[x.id]:Math.max(0,(quantities[x.id]||0)-1)})}>−</button><b>{quantities[x.id]||0}</b><button onClick={()=>setQuantities({...quantities,[x.id]:(quantities[x.id]||0)+1})}>+</button></div></div>)}</div><div className="order-footer"><span>Order total<strong>₹{menu.reduce((n,x)=>n+(quantities[x.id]||0)*Number(x.price),0).toFixed(2)}</strong></span><button className="button primary" onClick={placeOrder}>Save order <span>→</span></button></div></>:<div className="empty-state"><span>＋</span><b>Nothing to order yet</b><small>Add menu items to see them here.</small></div>}</section></div>
-    <section className="panel sales-panel"><div className="panel-heading"><div><span className="eyebrow">DAILY BREAKDOWN</span><h2>What’s selling</h2></div><span className="count-pill">{summary.length} items</span></div>{summary.length ? <div className="table-wrap"><table><thead><tr><th>Item</th><th>Rate</th><th>Quantity sold</th><th>Sales</th></tr></thead><tbody>{summary.map(x=><tr key={`${x.name}-${x.rate}`}><td><b>{x.name}</b></td><td>₹{Number(x.rate).toFixed(2)}</td><td>{x.quantity}</td><td className="amount">₹{x.total.toFixed(2)}</td></tr>)}</tbody></table></div>:<div className="empty-state compact"><span>◷</span><b>No sales for this date</b><small>Saved orders will show up here.</small></div>}</section><footer className="footer">BikriBook <span>Simple tools for everyday business.</span></footer></main>
-  if (route === '/forgot-password') return <div className="auth-layout"><div className="auth-card"><a className="brand" href="/" onClick={e=>{e.preventDefault();go('/')}}><span className="brand-mark">B</span>BikriBook</a><span className="eyebrow">ACCOUNT RECOVERY</span><h1>Reset your password</h1><p className="auth-copy">Enter your email and the recovery answers you set up for your account.</p><form onSubmit={async e=>{e.preventDefault();const f=new FormData(e.currentTarget);try{const email=f.get('email');await request('/api/password-reset/request',{method:'POST',body:JSON.stringify({email})});await request('/api/password-reset/reset',{method:'POST',body:JSON.stringify({email,answers:{first_school:f.get('first_school'),birth_city:f.get('birth_city')},password:f.get('password')})});setNotice('Password updated. You can sign in now.')}catch(err){setNotice(err.message)}}}><label>Email address</label><input name="email" type="email" placeholder="you@business.com" required/><label>Your first school</label><input name="first_school" required/><label>City you were born in</label><input name="birth_city" required/><label>New password</label><input name="password" type="password" minLength="8" required/><button className="button primary full">Reset password</button></form>{notice&&<p className="notice">{notice}</p>}<button className="text-button" onClick={()=>go('/auth')}>← Back to sign in</button></div></div>
-  if (route === '/register' || route === '/auth') return <div className="auth-layout"><div className="auth-aside"><a className="brand light" href="/" onClick={e=>{e.preventDefault();go('/')}}><span className="brand-mark">B</span>BikriBook</a><div className="aside-copy"><span className="eyebrow">MADE FOR SMALL BUSINESS</span><h2>A clearer view of your day.</h2><p>Keep orders moving and know what your business earns, all from one calm workspace.</p><div className="aside-note"><span>✳</span><div><b>Everything in its place</b><small>Your menu, daily orders, and sales summary.</small></div></div></div><div className="aside-footer">A little more clarity, every day.</div></div><div className="auth-main"><div className="auth-card"><a className="brand mobile-brand" href="/" onClick={e=>{e.preventDefault();go('/')}}><span className="brand-mark">B</span>BikriBook</a><span className="eyebrow">{route==='/register'?'GET STARTED':'WELCOME BACK'}</span><h1>{route==='/register'?'Create your account':'Sign in to your business'}</h1><p className="auth-copy">{route==='/register'?'Start keeping your business organized.':'Your business is right where you left it.'}</p><form onSubmit={e=>submitAuth(e,route==='/register'?'register':'login')}>{route==='/register'&&<><label>Your name</label>{field('name','e.g. Asha Patel')}</>}<label>Email address</label>{field('email','you@business.com','email')}<div className="password-label"><label>Password</label>{route!=='/register'&&<button type="button" className="text-button" onClick={()=>go('/forgot-password')}>Forgot password?</button>}</div>{field('password','At least 8 characters','password')}<button className="button primary full" disabled={busy}>{busy?'Please wait…':route==='/register'?'Create account':'Sign in'} <span>→</span></button></form>{notice&&<p className="notice">{notice}</p>}<p className="switch-auth">{route==='/register'?'Already have an account?':'New to BikriBook?'} <button className="text-button" onClick={()=>go(route==='/register'?'/auth':'/register')}>{route==='/register'?'Sign in':'Create an account'}</button></p><p className="privacy-note">Your business data is private and secure.</p></div><div className="auth-bottom">© 2026 BikriBook <span>Built for the way you work.</span></div></div></div>
-  return <div className="landing"><header className="topbar"><a className="brand" href="/" onClick={e=>{e.preventDefault();go('/')}}><span className="brand-mark">B</span>BikriBook</a><div className="user-area"><button className="button ghost" onClick={()=>go('/auth')}>Sign in</button><button className="button primary" onClick={()=>go('/register')}>Get started <span>→</span></button></div></header><section className="hero"><div className="hero-copy"><span className="eyebrow"><i></i> LESS GUESSING. MORE GROWING.</span><h1>Run your business<br/>with <em>a little more</em><br/>clarity.</h1><p>One simple place for your menu, orders, and daily sales. So you can spend less time keeping track and more time moving forward.</p><button className="button primary hero-button" onClick={()=>go('/register')}>Start for free <span>→</span></button><div className="hero-proof"><div className="avatar-stack"><span>A</span><span>R</span><span>M</span><b>+</b></div><small>Made for the people<br/>who make it all happen.</small></div></div><div className="hero-art"><div className="art-halo"></div><div className="preview-card"><div className="preview-head"><span><i></i> TODAY’S OVERVIEW</span><span className="preview-dots">•••</span></div><small className="preview-date">Wednesday, 5 December</small><div className="preview-total"><div><small>Total sales</small><b>₹8,450<span>.00</span></b></div><span className="trend">↗ 12.8%</span></div><div className="sparkline"><svg viewBox="0 0 420 104" preserveAspectRatio="none"><defs><linearGradient id="fill" x1="0" x2="0" y1="0" y2="1"><stop offset="0" stopColor="#79a586" stopOpacity=".24"/><stop offset="1" stopColor="#79a586" stopOpacity="0"/></linearGradient></defs><path d="M0 77 C32 71 36 42 73 54 S116 79 143 61 S177 68 207 43 S248 53 274 35 S308 51 335 29 S372 39 420 7 V104 H0Z" fill="url(#fill)"/><path d="M0 77 C32 71 36 42 73 54 S116 79 143 61 S177 68 207 43 S248 53 274 35 S308 51 335 29 S372 39 420 7" fill="none" stroke="#638a70" strokeWidth="2.5"/></svg><div className="chart-labels"><span>9 am</span><span>12 pm</span><span>3 pm</span><span>6 pm</span></div></div><div className="preview-divider"></div><div className="preview-items"><span>TOP SELLER</span><div><span className="food-dot">✳</span><b>Masala chai</b><small>24 cups</small><strong>₹1,440</strong></div><div><span className="food-dot second">✳</span><b>Paneer roll</b><small>18 plates</small><strong>₹2,160</strong></div></div></div><div className="floating-tag"><span>✓</span><div><b>Order saved</b><small>Just now</small></div></div><div className="floating-seal"><span>✳</span><small>YOUR DAY,<br/>IN GOOD ORDER</small></div><div className="art-caption">A clearer picture, at a glance.</div></div></section><section className="features"><div><span>01</span><b>Menu that stays up to date</b><p>Keep every item and price in one handy place.</p></div><div><span>02</span><b>Orders, without the scraps</b><p>Build an order and save it in a few taps.</p></div><div><span>03</span><b>A day you can actually measure</b><p>See what sold and what you earned today.</p></div></section><footer className="landing-footer"><span>✳ BikriBook</span><span>Small business. Big heart.</span><button onClick={()=>go('/register')}>Let’s get started →</button></footer></div>
+  const [route, setRoute] = useState(location.pathname),
+    [token, setToken] = useState(localStorage.getItem("bikribook-token"));
+  const [notice, setNotice] = useState(""),
+    [busy, setBusy] = useState(false),
+    [userName, setUserName] = useState("");
+  const [menu, setMenu] = useState([]),
+    [sales, setSales] = useState([]),
+    [profile, setProfile] = useState(null);
+  const [date, setDate] = useState(new Date().toISOString().slice(0, 10)),
+    [quantities, setQuantities] = useState({}),
+    [editing, setEditing] = useState(null);
+  const [form, setForm] = useState({ name: "", email: "", password: "" });
+  const go = (path) => {
+    history.pushState({}, "", path);
+    setRoute(path);
+    setNotice("");
+  };
+  useEffect(() => {
+    const pop = () => setRoute(location.pathname);
+    addEventListener("popstate", pop);
+    return () => removeEventListener("popstate", pop);
+  }, []);
+  const load = useCallback(async () => {
+    if (!token) return;
+    try {
+      const [m, s, p] = await Promise.all([
+        request("/api/menu-items"),
+        request(`/api/sales?date=${date}`),
+        request("/api/business-profile"),
+      ]);
+      setMenu(m);
+      setSales(s.sales || s);
+      setProfile(p);
+    } catch (e) {
+      if (!e.message.includes("404")) setNotice(e.message);
+    }
+  }, [token, date]);
+  useEffect(() => {
+    if (route === "/dashboard" && token) {
+      const id = setTimeout(() => load(), 0);
+      return () => clearTimeout(id);
+    }
+  }, [route, token, load]);
+  const summary = useMemo(() => {
+    const rows = new Map();
+    sales.forEach((s) =>
+      (s.items || []).forEach((i) => {
+        const key = `${i.itemName}-${i.rate}`;
+        const v = rows.get(key) || {
+          name: i.itemName,
+          rate: i.rate,
+          quantity: 0,
+          total: 0,
+        };
+        v.quantity += i.quantity;
+        v.total += Number(i.subtotal);
+        rows.set(key, v);
+      }),
+    );
+    return [...rows.values()];
+  }, [sales]);
+  const total = sales.reduce((n, s) => n + Number(s.total || 0), 0);
+  async function submitAuth(e, mode) {
+    e.preventDefault();
+    setBusy(true);
+    setNotice("");
+    try {
+      if (mode === "register") {
+        await request("/api/auth/register", {
+          method: "POST",
+          body: JSON.stringify(form),
+        });
+        setNotice("Account created. Please sign in.");
+        go("/auth");
+      } else {
+        const d = await request("/api/auth/login", {
+          method: "POST",
+          body: JSON.stringify(form),
+        });
+        localStorage.setItem("bikribook-token", d.token);
+        setToken(d.token);
+        setUserName(d.user.name);
+        go("/dashboard");
+      }
+    } catch (e2) {
+      setNotice(e2.message);
+    } finally {
+      setBusy(false);
+    }
+  }
+  async function saveMenu(e) {
+    e.preventDefault();
+    const body = {
+      name: e.currentTarget.name.value,
+      price: Number(e.currentTarget.price.value),
+      description: e.currentTarget.description.value,
+      active: true,
+    };
+    try {
+      await request(
+        editing ? `/api/menu-items/${editing}` : "/api/menu-items",
+        { method: editing ? "PUT" : "POST", body: JSON.stringify(body) },
+      );
+      setEditing(null);
+      e.currentTarget.reset();
+      await load();
+      setNotice("Menu item saved");
+    } catch (e2) {
+      setNotice(e2.message);
+    }
+  }
+  async function placeOrder() {
+    const items = menu
+      .filter((x) => quantities[x.id] > 0)
+      .map((x) => ({
+        itemName: x.name,
+        quantity: quantities[x.id],
+        rate: x.price,
+      }));
+    if (!items.length) return;
+    try {
+      await request("/api/sales", {
+        method: "POST",
+        body: JSON.stringify({ items }),
+      });
+      setQuantities({});
+      await load();
+      setNotice("Order recorded");
+    } catch (e) {
+      setNotice(e.message);
+    }
+  }
+  async function saveProfile(e) {
+    e.preventDefault();
+    const body = Object.fromEntries(new FormData(e.currentTarget));
+    try {
+      await request("/api/business-profile", {
+        method: "PUT",
+        body: JSON.stringify(body),
+      });
+      await load();
+      setNotice("Business profile saved");
+    } catch (e2) {
+      setNotice(e2.message);
+    }
+  }
+  const field = (key, placeholder, type = "text", required = true) => (
+    <input
+      required={required}
+      type={type}
+      placeholder={placeholder}
+      value={form[key]}
+      onChange={(e) => setForm({ ...form, [key]: e.target.value })}
+    />
+  );
+  if (route === "/dashboard" && token)
+    return (
+      <main className="app-shell">
+        <header className="topbar">
+          <a
+            className="brand"
+            href="/"
+            onClick={(e) => {
+              e.preventDefault();
+              go("/");
+            }}
+          >
+            <span className="brand-mark">B</span>BikriBook
+          </a>
+          <div className="user-area">
+            <span>{userName || "Your business"}</span>
+            <button
+              className="button ghost"
+              onClick={() => {
+                localStorage.removeItem("bikribook-token");
+                setToken(null);
+                go("/auth");
+              }}
+            >
+              Log out
+            </button>
+          </div>
+        </header>
+        <section className="welcome">
+          <div>
+            <span className="eyebrow">YOUR BUSINESS, AT A GLANCE</span>
+            <h1>Good day{userName ? `, ${userName.split(" ")[0]}` : ""}.</h1>
+            <p>Keep your menu, orders, and daily sales in one simple place.</p>
+          </div>
+          <label className="date-control">
+            Sales date
+            <input
+              type="date"
+              value={date}
+              onChange={(e) => setDate(e.target.value)}
+            />
+          </label>
+        </section>
+        {notice && <div className="notice">{notice}</div>}
+        <div className="stats">
+          <article className="stat-card accent-card">
+            <span>
+              Sales on{" "}
+              {new Date(`${date}T12:00:00`).toLocaleDateString("en-IN", {
+                day: "numeric",
+                month: "short",
+              })}
+            </span>
+            <strong>₹{total.toFixed(2)}</strong>
+            <small>
+              {sales.length} {sales.length === 1 ? "order" : "orders"}
+            </small>
+          </article>
+          <article className="stat-card">
+            <span>Menu items</span>
+            <strong>{menu.length}</strong>
+            <small>Ready to add to an order</small>
+          </article>
+          <article className="stat-card">
+            <span>Items sold</span>
+            <strong>{summary.reduce((n, x) => n + x.quantity, 0)}</strong>
+            <small>Units across today’s sales</small>
+          </article>
+        </div>
+        <section className="panel">
+          <div className="panel-heading">
+            <div>
+              <span className="eyebrow">ACCOUNT SECURITY</span>
+              <h2>Set password recovery answers</h2>
+            </div>
+          </div>
+          <p className="auth-copy">
+            Choose answers you can remember. They are stored securely and never
+            displayed again.
+          </p>
+          <form
+            className="form-grid"
+            onSubmit={async (e) => {
+              e.preventDefault();
+              const f = new FormData(e.currentTarget);
+              try {
+                await request("/api/password-reset/security-answers", {
+                  method: "POST",
+                  body: JSON.stringify({
+                    answers: {
+                      first_school: f.get("first_school"),
+                      birth_city: f.get("birth_city"),
+                    },
+                  }),
+                });
+                e.currentTarget.reset();
+                setNotice("Recovery answers saved");
+              } catch (err) {
+                setNotice(err.message);
+              }
+            }}
+          >
+            <input
+              name="first_school"
+              placeholder="Your first school"
+              required
+            />
+            <input
+              name="birth_city"
+              placeholder="City you were born in"
+              required
+            />
+            <button className="button primary">Save recovery answers</button>
+          </form>
+        </section>
+        {!profile && (
+          <section className="panel profile-panel">
+            <div className="panel-heading">
+              <div>
+                <span className="eyebrow">GET STARTED</span>
+                <h2>Set up your business</h2>
+              </div>
+            </div>
+            <form className="form-grid" onSubmit={saveProfile}>
+              <input name="businessName" placeholder="Business name" required />
+              <input name="ownerName" placeholder="Owner name" required />
+              <input name="phoneNumber" placeholder="Phone number" />
+              <input name="address" placeholder="Address" />
+              <button className="button primary">Save profile</button>
+            </form>
+          </section>
+        )}
+        <div className="content-grid">
+          <section className="panel">
+            <div className="panel-heading">
+              <div>
+                <span className="eyebrow">YOUR CATALOG</span>
+                <h2>Menu management</h2>
+              </div>
+              <span className="count-pill">{menu.length} items</span>
+            </div>
+            <form className="menu-form" onSubmit={saveMenu}>
+              <input
+                name="name"
+                placeholder="Item name"
+                defaultValue={
+                  editing ? menu.find((x) => x.id === editing)?.name : ""
+                }
+                required
+              />
+              <input
+                name="price"
+                type="number"
+                min="0.01"
+                step="0.01"
+                placeholder="Price ₹"
+                defaultValue={
+                  editing ? menu.find((x) => x.id === editing)?.price : ""
+                }
+                required
+              />
+              <input
+                name="description"
+                placeholder="Description (optional)"
+                defaultValue={
+                  editing ? menu.find((x) => x.id === editing)?.description : ""
+                }
+              />
+              <button className="button primary">
+                {editing ? "Update item" : "Add item"}
+              </button>
+              {editing && (
+                <button
+                  className="button ghost"
+                  type="button"
+                  onClick={() => setEditing(null)}
+                >
+                  Cancel
+                </button>
+              )}
+            </form>
+            <div className="menu-list">
+              {menu.length ? (
+                menu.map((item) => (
+                  <div className="menu-row" key={item.id}>
+                    <div className="dish-icon">✳</div>
+                    <div className="dish-info">
+                      <b>{item.name}</b>
+                      <small>{item.description || "Menu item"}</small>
+                    </div>
+                    <strong>₹{Number(item.price).toFixed(2)}</strong>
+                    <button
+                      className="icon-button"
+                      aria-label="Edit item"
+                      onClick={() => {
+                        setEditing(item.id);
+                        document.querySelector(".menu-form input")?.focus();
+                      }}
+                    >
+                      ✎
+                    </button>
+                    <button
+                      className="icon-button danger"
+                      aria-label="Delete item"
+                      onClick={async () => {
+                        if (confirm(`Delete ${item.name}?`)) {
+                          try {
+                            await request(`/api/menu-items/${item.id}`, {
+                              method: "DELETE",
+                            });
+                            await load();
+                          } catch (e) {
+                            setNotice(e.message);
+                          }
+                        }
+                      }}
+                    >
+                      ×
+                    </button>
+                  </div>
+                ))
+              ) : (
+                <div className="empty-state">
+                  <span>✳</span>
+                  <b>Your menu starts here</b>
+                  <small>
+                    Add your first item above to begin taking orders.
+                  </small>
+                </div>
+              )}
+            </div>
+          </section>
+          <section className="panel order-panel">
+            <div className="panel-heading">
+              <div>
+                <span className="eyebrow">NEW TRANSACTION</span>
+                <h2>Build an order</h2>
+              </div>
+            </div>
+            {menu.filter((x) => x.active !== false).length ? (
+              <>
+                <div className="order-list">
+                  {menu
+                    .filter((x) => x.active !== false)
+                    .map((x) => (
+                      <div className="order-row" key={x.id}>
+                        <div className="dish-info">
+                          <b>{x.name}</b>
+                          <small>₹{Number(x.price).toFixed(2)} each</small>
+                        </div>
+                        <div className="quantity">
+                          <button
+                            onClick={() =>
+                              setQuantities({
+                                ...quantities,
+                                [x.id]: Math.max(
+                                  0,
+                                  (quantities[x.id] || 0) - 1,
+                                ),
+                              })
+                            }
+                          >
+                            −
+                          </button>
+                          <b>{quantities[x.id] || 0}</b>
+                          <button
+                            onClick={() =>
+                              setQuantities({
+                                ...quantities,
+                                [x.id]: (quantities[x.id] || 0) + 1,
+                              })
+                            }
+                          >
+                            +
+                          </button>
+                        </div>
+                      </div>
+                    ))}
+                </div>
+                <div className="order-footer">
+                  <span>
+                    Order total
+                    <strong>
+                      ₹
+                      {menu
+                        .reduce(
+                          (n, x) =>
+                            n + (quantities[x.id] || 0) * Number(x.price),
+                          0,
+                        )
+                        .toFixed(2)}
+                    </strong>
+                  </span>
+                  <button className="button primary" onClick={placeOrder}>
+                    Save order <span>→</span>
+                  </button>
+                </div>
+              </>
+            ) : (
+              <div className="empty-state">
+                <span>＋</span>
+                <b>Nothing to order yet</b>
+                <small>Add menu items to see them here.</small>
+              </div>
+            )}
+          </section>
+        </div>
+        <section className="panel sales-panel">
+          <div className="panel-heading">
+            <div>
+              <span className="eyebrow">DAILY BREAKDOWN</span>
+              <h2>What’s selling</h2>
+            </div>
+            <span className="count-pill">{summary.length} items</span>
+          </div>
+          {summary.length ? (
+            <div className="table-wrap">
+              <table>
+                <thead>
+                  <tr>
+                    <th>Item</th>
+                    <th>Rate</th>
+                    <th>Quantity sold</th>
+                    <th>Sales</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {summary.map((x) => (
+                    <tr key={`${x.name}-${x.rate}`}>
+                      <td>
+                        <b>{x.name}</b>
+                      </td>
+                      <td>₹{Number(x.rate).toFixed(2)}</td>
+                      <td>{x.quantity}</td>
+                      <td className="amount">₹{x.total.toFixed(2)}</td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          ) : (
+            <div className="empty-state compact">
+              <span>◷</span>
+              <b>No sales for this date</b>
+              <small>Saved orders will show up here.</small>
+            </div>
+          )}
+        </section>
+        <footer className="footer">
+          BikriBook <span>Simple tools for everyday business.</span>
+        </footer>
+      </main>
+    );
+  if (route === "/forgot-password")
+    return (
+      <div className="auth-layout">
+        <div className="auth-card">
+          <a
+            className="brand"
+            href="/"
+            onClick={(e) => {
+              e.preventDefault();
+              go("/");
+            }}
+          >
+            <span className="brand-mark">B</span>BikriBook
+          </a>
+          <span className="eyebrow">ACCOUNT RECOVERY</span>
+          <h1>Reset your password</h1>
+          <p className="auth-copy">
+            Enter your email and the recovery answers you set up for your
+            account.
+          </p>
+          <form
+            onSubmit={async (e) => {
+              e.preventDefault();
+              const f = new FormData(e.currentTarget);
+              try {
+                const email = f.get("email");
+                await request("/api/password-reset/request", {
+                  method: "POST",
+                  body: JSON.stringify({ email }),
+                });
+                await request("/api/password-reset/reset", {
+                  method: "POST",
+                  body: JSON.stringify({
+                    email,
+                    answers: {
+                      first_school: f.get("first_school"),
+                      birth_city: f.get("birth_city"),
+                    },
+                    password: f.get("password"),
+                  }),
+                });
+                setNotice("Password updated. You can sign in now.");
+              } catch (err) {
+                setNotice(err.message);
+              }
+            }}
+          >
+            <label>Email address</label>
+            <input
+              name="email"
+              type="email"
+              placeholder="you@business.com"
+              required
+            />
+            <label>Your first school</label>
+            <input name="first_school" required />
+            <label>City you were born in</label>
+            <input name="birth_city" required />
+            <label>New password</label>
+            <input name="password" type="password" minLength="8" required />
+            <button className="button primary full">Reset password</button>
+          </form>
+          {notice && <p className="notice">{notice}</p>}
+          <button className="text-button" onClick={() => go("/auth")}>
+            ← Back to sign in
+          </button>
+        </div>
+      </div>
+    );
+  if (route === "/register" || route === "/auth")
+    return (
+      <div className="auth-layout">
+        <div className="auth-aside">
+          <a
+            className="brand light"
+            href="/"
+            onClick={(e) => {
+              e.preventDefault();
+              go("/");
+            }}
+          >
+            <span className="brand-mark">B</span>BikriBook
+          </a>
+          <div className="aside-copy">
+            <span className="eyebrow">MADE FOR SMALL BUSINESS</span>
+            <h2>A clearer view of your day.</h2>
+            <p>
+              Keep orders moving and know what your business earns, all from one
+              calm workspace.
+            </p>
+            <div className="aside-note">
+              <span>✳</span>
+              <div>
+                <b>Everything in its place</b>
+                <small>Your menu, daily orders, and sales summary.</small>
+              </div>
+            </div>
+          </div>
+          <div className="aside-footer">A little more clarity, every day.</div>
+        </div>
+        <div className="auth-main">
+          <div className="auth-card">
+            <a
+              className="brand mobile-brand"
+              href="/"
+              onClick={(e) => {
+                e.preventDefault();
+                go("/");
+              }}
+            >
+              <span className="brand-mark">B</span>BikriBook
+            </a>
+            <span className="eyebrow">
+              {route === "/register" ? "GET STARTED" : "WELCOME BACK"}
+            </span>
+            <h1>
+              {route === "/register"
+                ? "Create your account"
+                : "Sign in to your business"}
+            </h1>
+            <p className="auth-copy">
+              {route === "/register"
+                ? "Start keeping your business organized."
+                : "Your business is right where you left it."}
+            </p>
+            <form
+              onSubmit={(e) =>
+                submitAuth(e, route === "/register" ? "register" : "login")
+              }
+            >
+              {route === "/register" && (
+                <>
+                  <label>Your name</label>
+                  {field("name", "e.g. Asha Patel")}
+                </>
+              )}
+              <label>Email address</label>
+              {field("email", "you@business.com", "email")}
+              <div className="password-label">
+                <label>Password</label>
+                {route !== "/register" && (
+                  <button
+                    type="button"
+                    className="text-button"
+                    onClick={() => go("/forgot-password")}
+                  >
+                    Forgot password?
+                  </button>
+                )}
+              </div>
+              {field("password", "At least 8 characters", "password")}
+              <button className="button primary full" disabled={busy}>
+                {busy
+                  ? "Please wait…"
+                  : route === "/register"
+                    ? "Create account"
+                    : "Sign in"}{" "}
+                <span>→</span>
+              </button>
+            </form>
+            {notice && <p className="notice">{notice}</p>}
+            <p className="switch-auth">
+              {route === "/register"
+                ? "Already have an account?"
+                : "New to BikriBook?"}{" "}
+              <button
+                className="text-button"
+                onClick={() =>
+                  go(route === "/register" ? "/auth" : "/register")
+                }
+              >
+                {route === "/register" ? "Sign in" : "Create an account"}
+              </button>
+            </p>
+            <p className="privacy-note">
+              Your business data is private and secure.
+            </p>
+          </div>
+          <div className="auth-bottom">
+            © 2026 BikriBook <span>Built for the way you work.</span>
+          </div>
+        </div>
+      </div>
+    );
+  return (
+    <div className="landing">
+      <header className="topbar">
+        <a
+          className="brand"
+          href="/"
+          onClick={(e) => {
+            e.preventDefault();
+            go("/");
+          }}
+        >
+          <span className="brand-mark">B</span>BikriBook
+        </a>
+        <div className="user-area">
+          <button className="button ghost" onClick={() => go("/auth")}>
+            Sign in
+          </button>
+          <button className="button primary" onClick={() => go("/register")}>
+            Get started <span>→</span>
+          </button>
+        </div>
+      </header>
+      <section className="hero">
+        <div className="hero-copy">
+          <span className="eyebrow">
+            <i></i> LESS GUESSING. MORE GROWING.
+          </span>
+          <h1>
+            Run your business
+            <br />
+            with <em>a little more</em>
+            <br />
+            clarity.
+          </h1>
+          <p>
+            One simple place for your menu, orders, and daily sales. So you can
+            spend less time keeping track and more time moving forward.
+          </p>
+          <button
+            className="button primary hero-button"
+            onClick={() => go("/register")}
+          >
+            Start for free <span>→</span>
+          </button>
+          <div className="hero-proof">
+            <div className="avatar-stack">
+              <span>A</span>
+              <span>R</span>
+              <span>M</span>
+              <b>+</b>
+            </div>
+            <small>
+              Made for the people
+              <br />
+              who make it all happen.
+            </small>
+          </div>
+        </div>
+        <div className="hero-art">
+          <div className="art-halo"></div>
+          <div className="preview-card">
+            <div className="preview-head">
+              <span>
+                <i></i> TODAY’S OVERVIEW
+              </span>
+              <span className="preview-dots">•••</span>
+            </div>
+            <small className="preview-date">Wednesday, 5 December</small>
+            <div className="preview-total">
+              <div>
+                <small>Total sales</small>
+                <b>
+                  ₹8,450<span>.00</span>
+                </b>
+              </div>
+              <span className="trend">↗ 12.8%</span>
+            </div>
+            <div className="sparkline">
+              <svg viewBox="0 0 420 104" preserveAspectRatio="none">
+                <defs>
+                  <linearGradient id="fill" x1="0" x2="0" y1="0" y2="1">
+                    <stop offset="0" stopColor="#79a586" stopOpacity=".24" />
+                    <stop offset="1" stopColor="#79a586" stopOpacity="0" />
+                  </linearGradient>
+                </defs>
+                <path
+                  d="M0 77 C32 71 36 42 73 54 S116 79 143 61 S177 68 207 43 S248 53 274 35 S308 51 335 29 S372 39 420 7 V104 H0Z"
+                  fill="url(#fill)"
+                />
+                <path
+                  d="M0 77 C32 71 36 42 73 54 S116 79 143 61 S177 68 207 43 S248 53 274 35 S308 51 335 29 S372 39 420 7"
+                  fill="none"
+                  stroke="#638a70"
+                  strokeWidth="2.5"
+                />
+              </svg>
+              <div className="chart-labels">
+                <span>9 am</span>
+                <span>12 pm</span>
+                <span>3 pm</span>
+                <span>6 pm</span>
+              </div>
+            </div>
+            <div className="preview-divider"></div>
+            <div className="preview-items">
+              <span>TOP SELLER</span>
+              <div>
+                <span className="food-dot">✳</span>
+                <b>Masala chai</b>
+                <small>24 cups</small>
+                <strong>₹1,440</strong>
+              </div>
+              <div>
+                <span className="food-dot second">✳</span>
+                <b>Paneer roll</b>
+                <small>18 plates</small>
+                <strong>₹2,160</strong>
+              </div>
+            </div>
+          </div>
+          <div className="floating-tag">
+            <span>✓</span>
+            <div>
+              <b>Order saved</b>
+              <small>Just now</small>
+            </div>
+          </div>
+          <div className="floating-seal">
+            <span>✳</span>
+            <small>
+              YOUR DAY,
+              <br />
+              IN GOOD ORDER
+            </small>
+          </div>
+          <div className="art-caption">A clearer picture, at a glance.</div>
+        </div>
+      </section>
+      <section className="features">
+        <div>
+          <span>01</span>
+          <b>Menu that stays up to date</b>
+          <p>Keep every item and price in one handy place.</p>
+        </div>
+        <div>
+          <span>02</span>
+          <b>Orders, without the scraps</b>
+          <p>Build an order and save it in a few taps.</p>
+        </div>
+        <div>
+          <span>03</span>
+          <b>A day you can actually measure</b>
+          <p>See what sold and what you earned today.</p>
+        </div>
+      </section>
+      <footer className="landing-footer">
+        <span>✳ BikriBook</span>
+        <span>Small business. Big heart.</span>
+        <button onClick={() => go("/register")}>Let’s get started →</button>
+      </footer>
+    </div>
+  );
 }
-export default App
+export default App;

@@ -1,4 +1,3 @@
-
 package com.bikribook.entity;
 
 import jakarta.persistence.*;
@@ -23,8 +22,7 @@ public class User {
 
     private LocalDateTime createdAt = LocalDateTime.now();
 
-    public User() {
-    }
+    public User() {}
 
     public Long getId() {
         return id;

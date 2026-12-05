@@ -1,4 +1,3 @@
-
 import { useState } from "react";
 
 function Register() {
@@ -24,16 +23,13 @@ function Register() {
     setMessage("");
 
     try {
-      const response = await fetch(
-        "http://localhost:8081/api/auth/register",
-        {
-          method: "POST",
-          headers: {
-            "Content-Type": "application/json",
-          },
-          body: JSON.stringify(formData),
-        }
-      );
+      const response = await fetch("http://localhost:8081/api/auth/register", {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+        },
+        body: JSON.stringify(formData),
+      });
 
       const data = await response.json();
 
@@ -43,7 +39,6 @@ function Register() {
 
       setMessage(data.message);
       setFormData({ name: "", email: "", password: "" });
-
     } catch (error) {
       setMessage(error.message);
     } finally {
@@ -66,7 +61,8 @@ function Register() {
           required
         />
 
-        <br /><br />
+        <br />
+        <br />
 
         <input
           type="email"
@@ -77,7 +73,8 @@ function Register() {
           required
         />
 
-        <br /><br />
+        <br />
+        <br />
 
         <input
           type="password"
@@ -89,7 +86,8 @@ function Register() {
           required
         />
 
-        <br /><br />
+        <br />
+        <br />
 
         <button type="submit" disabled={loading}>
           {loading ? "Creating Account..." : "Create Account"}

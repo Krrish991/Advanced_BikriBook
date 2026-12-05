@@ -1,5 +1,3 @@
 package com.bikribook.exception;
 
-public class DuplicateResourceException {
-    
-}
+public class DuplicateResourceException {}

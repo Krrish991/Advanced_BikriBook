@@ -51,4 +51,3 @@ Open the Vite URL shown in the terminal (normally http://localhost:5173).
 - Authenticated security answer enrollment: `POST /api/password-reset/security-answers`
 
 Protected calls use `Authorization: Bearer <token>`. Password reset answers use keys such as `first_school` and `birth_city`; clients should enroll these keys and send the same keys during reset.
-
