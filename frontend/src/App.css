@@ -1104,7 +1104,24 @@ td b {
 }
 
 /* Account recovery page alignment */
+.recovery-layout {
+  min-height: 100vh;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  overflow-x: hidden;
+}
+.recovery-layout > .auth-main {
+  width: 100%;
+  min-height: 100vh;
+  padding: 40px 24px;
+  align-items: center;
+  justify-content: center;
+}
 .recovery-card {
+  width: 100%;
+  max-width: 450px;
+  padding-inline: 8px;
   text-align: center;
 }
 .recovery-card > .brand {
