@@ -533,6 +533,42 @@
 .auth-card input::placeholder {
   color: #b4bbb4;
 }
+.auth-card select {
+  width: 100%;
+  height: 43px;
+  border: 1px solid #e2e6df;
+  border-radius: 6px;
+  padding: 0 12px;
+  color: #36483b;
+  background: #fff;
+  font-size: 12px;
+}
+.password-input-wrap {
+  position: relative;
+  width: 100%;
+}
+.auth-card .password-input-wrap input {
+  padding-right: 66px;
+}
+.password-toggle {
+  position: absolute;
+  right: 9px;
+  top: 50%;
+  transform: translateY(-50%);
+  border: 0;
+  background: transparent;
+  color: #55745d;
+  font-size: 10px;
+  font-weight: 700;
+  padding: 6px;
+}
+.password-rules {
+  margin: 8px 0 3px;
+  padding-left: 16px;
+  color: #879289;
+  font-size: 10px;
+  line-height: 1.7;
+}
 .password-label {
   display: flex;
   align-items: center;
@@ -703,6 +739,15 @@
   padding: 10px;
   font-size: 10px;
   outline: none;
+}
+.form-grid select {
+  min-width: 0;
+  border: 1px solid #e5e9e2;
+  border-radius: 6px;
+  padding: 10px;
+  font-size: 10px;
+  outline: none;
+  background: white;
 }
 .menu-form input:focus,
 .form-grid input:focus {

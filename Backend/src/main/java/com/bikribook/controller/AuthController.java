@@ -30,7 +30,9 @@ public class AuthController {
     @PostMapping("/register")
     public ResponseEntity<?> register(@Valid @RequestBody RegisterRequest r) {
         try {
-            User u = service.registerUser(r.getName(), r.getEmail(), r.getPassword());
+            if (!r.getPassword().equals(r.getConfirmPassword()))
+                return ResponseEntity.badRequest().body(Map.of("message", "Passwords do not match"));
+            User u = service.registerUser(r.getName(), r.getEmail(), r.getPassword(), r.getSecurityQuestion(), r.getSecurityAnswer());
             return ResponseEntity.status(201)
                     .body(
                             Map.of(

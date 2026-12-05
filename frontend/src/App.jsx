@@ -1,7 +1,14 @@
-import { useCallback, useEffect, useMemo, useState } from "react";
+﻿import { useCallback, useEffect, useMemo, useState } from "react";
 import "./App.css";
 
 const API = import.meta.env.VITE_API_URL || "http://localhost:8081";
+const isStrongPassword = (value = "") => value.length >= 8 && /[A-Z]/.test(value) && /[a-z]/.test(value) && /[0-9]/.test(value) && /[^A-Za-z0-9\s]/.test(value);
+function passwordInput(name, placeholder, visible, setVisible) {
+  return <div className="password-input-wrap"><input name={name} type={visible[name] ? "text" : "password"} placeholder={placeholder} required autoComplete={name === "password" ? "new-password" : "new-password"} /><button type="button" className="password-toggle" aria-label={visible[name] ? "Hide password" : "Show password"} onClick={() => setVisible({ ...visible, [name]: !visible[name] })}>{visible[name] ? "Hide" : "Show"}</button></div>;
+}
+function PasswordRules() {
+  return <ul className="password-rules"><li>At least 8 characters</li><li>Uppercase and lowercase letters</li><li>At least one number and one special character</li></ul>;
+}
 async function request(path, options = {}) {
   const token = localStorage.getItem("bikribook-token");
   const res = await fetch(`${API}${path}`, {
@@ -43,6 +50,8 @@ function App() {
     [quantities, setQuantities] = useState({}),
     [editing, setEditing] = useState(null);
   const [form, setForm] = useState({ name: "", email: "", password: "" });
+  const [visiblePasswords, setVisiblePasswords] = useState({});
+  const [recovery, setRecovery] = useState({ step: "email", email: "", question: "", questionKey: "", resetToken: "" });
   const go = (path) => {
     history.pushState({}, "", path);
     setRoute(path);
@@ -95,6 +104,11 @@ function App() {
   const total = sales.reduce((n, s) => n + Number(s.total || 0), 0);
   async function submitAuth(e, mode) {
     e.preventDefault();
+    if (mode === "register") {
+      if (form.password !== form.confirmPassword) { setNotice("Passwords do not match"); return; }
+      if (!isStrongPassword(form.password)) { setNotice("Use at least 8 characters with uppercase, lowercase, a number, and a special character."); return; }
+      if (!form.securityQuestion || !form.securityAnswer?.trim()) { setNotice("Choose a security question and enter its answer."); return; }
+    }
     setBusy(true);
     setNotice("");
     try {
@@ -179,12 +193,19 @@ function App() {
   }
   const field = (key, placeholder, type = "text", required = true) => (
     <input
+      name={key}
       required={required}
-      type={type}
+      type={type === "password" && visiblePasswords[key] ? "text" : type}
       placeholder={placeholder}
       value={form[key]}
       onChange={(e) => setForm({ ...form, [key]: e.target.value })}
     />
+  );
+  const passwordField = (key, placeholder) => (
+    <div className="password-input-wrap">
+      {field(key, placeholder, "password")}
+      <button type="button" className="password-toggle" aria-label={visiblePasswords[key] ? "Hide password" : "Show password"} onClick={() => setVisiblePasswords({ ...visiblePasswords, [key]: !visiblePasswords[key] })}>{visiblePasswords[key] ? "Hide" : "Show"}</button>
+    </div>
   );
   if (route === "/dashboard" && token)
     return (
@@ -239,7 +260,7 @@ function App() {
                 month: "short",
               })}
             </span>
-            <strong>₹{total.toFixed(2)}</strong>
+            <strong>â‚¹{total.toFixed(2)}</strong>
             <small>
               {sales.length} {sales.length === 1 ? "order" : "orders"}
             </small>
@@ -252,18 +273,18 @@ function App() {
           <article className="stat-card">
             <span>Items sold</span>
             <strong>{summary.reduce((n, x) => n + x.quantity, 0)}</strong>
-            <small>Units across today’s sales</small>
+            <small>Units across todayâ€™s sales</small>
           </article>
         </div>
         <section className="panel">
           <div className="panel-heading">
             <div>
               <span className="eyebrow">ACCOUNT SECURITY</span>
-              <h2>Set password recovery answers</h2>
+              <h2>Set password recovery question</h2>
             </div>
           </div>
           <p className="auth-copy">
-            Choose answers you can remember. They are stored securely and never
+            Choose a question and an answer you can remember. Your answer is stored securely and never
             displayed again.
           </p>
           <form
@@ -275,30 +296,25 @@ function App() {
                 await request("/api/password-reset/security-answers", {
                   method: "POST",
                   body: JSON.stringify({
-                    answers: {
-                      first_school: f.get("first_school"),
-                      birth_city: f.get("birth_city"),
-                    },
+                    answers: { [f.get("question")]: f.get("answer") },
                   }),
                 });
                 e.currentTarget.reset();
-                setNotice("Recovery answers saved");
+                setNotice("Recovery question saved");
               } catch (err) {
                 setNotice(err.message);
               }
             }}
           >
-            <input
-              name="first_school"
-              placeholder="Your first school"
-              required
-            />
-            <input
-              name="birth_city"
-              placeholder="City you were born in"
-              required
-            />
-            <button className="button primary">Save recovery answers</button>
+            <select name="question" required defaultValue="">
+              <option value="" disabled>Choose a security question</option>
+              <option value="first_school">What was the name of your first school?</option>
+              <option value="birth_city">In which city were you born?</option>
+              <option value="mother_maiden_name">What is your mother's maiden name?</option>
+              <option value="first_pet">What was the name of your first pet?</option>
+            </select>
+            <input name="answer" placeholder="Your answer" autoComplete="off" required />
+            <button className="button primary">Save recovery question</button>
           </form>
         </section>
         {!profile && (
@@ -341,7 +357,7 @@ function App() {
                 type="number"
                 min="0.01"
                 step="0.01"
-                placeholder="Price ₹"
+                placeholder="Price â‚¹"
                 defaultValue={
                   editing ? menu.find((x) => x.id === editing)?.price : ""
                 }
@@ -371,12 +387,12 @@ function App() {
               {menu.length ? (
                 menu.map((item) => (
                   <div className="menu-row" key={item.id}>
-                    <div className="dish-icon">✳</div>
+                    <div className="dish-icon">âœ³</div>
                     <div className="dish-info">
                       <b>{item.name}</b>
                       <small>{item.description || "Menu item"}</small>
                     </div>
-                    <strong>₹{Number(item.price).toFixed(2)}</strong>
+                    <strong>â‚¹{Number(item.price).toFixed(2)}</strong>
                     <button
                       className="icon-button"
                       aria-label="Edit item"
@@ -385,7 +401,7 @@ function App() {
                         document.querySelector(".menu-form input")?.focus();
                       }}
                     >
-                      ✎
+                      âœŽ
                     </button>
                     <button
                       className="icon-button danger"
@@ -403,13 +419,13 @@ function App() {
                         }
                       }}
                     >
-                      ×
+                      Ã—
                     </button>
                   </div>
                 ))
               ) : (
                 <div className="empty-state">
-                  <span>✳</span>
+                  <span>âœ³</span>
                   <b>Your menu starts here</b>
                   <small>
                     Add your first item above to begin taking orders.
@@ -434,7 +450,7 @@ function App() {
                       <div className="order-row" key={x.id}>
                         <div className="dish-info">
                           <b>{x.name}</b>
-                          <small>₹{Number(x.price).toFixed(2)} each</small>
+                          <small>â‚¹{Number(x.price).toFixed(2)} each</small>
                         </div>
                         <div className="quantity">
                           <button
@@ -448,7 +464,7 @@ function App() {
                               })
                             }
                           >
-                            −
+                            âˆ’
                           </button>
                           <b>{quantities[x.id] || 0}</b>
                           <button
@@ -469,7 +485,7 @@ function App() {
                   <span>
                     Order total
                     <strong>
-                      ₹
+                      â‚¹
                       {menu
                         .reduce(
                           (n, x) =>
@@ -480,13 +496,13 @@ function App() {
                     </strong>
                   </span>
                   <button className="button primary" onClick={placeOrder}>
-                    Save order <span>→</span>
+                    Save order <span>â†’</span>
                   </button>
                 </div>
               </>
             ) : (
               <div className="empty-state">
-                <span>＋</span>
+                <span>ï¼‹</span>
                 <b>Nothing to order yet</b>
                 <small>Add menu items to see them here.</small>
               </div>
@@ -497,7 +513,7 @@ function App() {
           <div className="panel-heading">
             <div>
               <span className="eyebrow">DAILY BREAKDOWN</span>
-              <h2>What’s selling</h2>
+              <h2>Whatâ€™s selling</h2>
             </div>
             <span className="count-pill">{summary.length} items</span>
           </div>
@@ -518,9 +534,9 @@ function App() {
                       <td>
                         <b>{x.name}</b>
                       </td>
-                      <td>₹{Number(x.rate).toFixed(2)}</td>
+                      <td>â‚¹{Number(x.rate).toFixed(2)}</td>
                       <td>{x.quantity}</td>
-                      <td className="amount">₹{x.total.toFixed(2)}</td>
+                      <td className="amount">â‚¹{x.total.toFixed(2)}</td>
                     </tr>
                   ))}
                 </tbody>
@@ -528,7 +544,7 @@ function App() {
             </div>
           ) : (
             <div className="empty-state compact">
-              <span>◷</span>
+              <span>â—·</span>
               <b>No sales for this date</b>
               <small>Saved orders will show up here.</small>
             </div>
@@ -541,74 +557,40 @@ function App() {
     );
   if (route === "/forgot-password")
     return (
-      <div className="auth-layout">
-        <div className="auth-card">
-          <a
-            className="brand"
-            href="/"
-            onClick={(e) => {
-              e.preventDefault();
-              go("/");
-            }}
-          >
-            <span className="brand-mark">B</span>BikriBook
-          </a>
-          <span className="eyebrow">ACCOUNT RECOVERY</span>
-          <h1>Reset your password</h1>
-          <p className="auth-copy">
-            Enter your email and the recovery answers you set up for your
-            account.
-          </p>
-          <form
-            onSubmit={async (e) => {
-              e.preventDefault();
-              const f = new FormData(e.currentTarget);
-              try {
-                const email = f.get("email");
-                await request("/api/password-reset/request", {
-                  method: "POST",
-                  body: JSON.stringify({ email }),
-                });
-                await request("/api/password-reset/reset", {
-                  method: "POST",
-                  body: JSON.stringify({
-                    email,
-                    answers: {
-                      first_school: f.get("first_school"),
-                      birth_city: f.get("birth_city"),
-                    },
-                    password: f.get("password"),
-                  }),
-                });
-                setNotice("Password updated. You can sign in now.");
-              } catch (err) {
-                setNotice(err.message);
-              }
-            }}
-          >
-            <label>Email address</label>
-            <input
-              name="email"
-              type="email"
-              placeholder="you@business.com"
-              required
-            />
-            <label>Your first school</label>
-            <input name="first_school" required />
-            <label>City you were born in</label>
-            <input name="birth_city" required />
-            <label>New password</label>
-            <input name="password" type="password" minLength="8" required />
-            <button className="button primary full">Reset password</button>
-          </form>
-          {notice && <p className="notice">{notice}</p>}
-          <button className="text-button" onClick={() => go("/auth")}>
-            ← Back to sign in
-          </button>
-        </div>
-      </div>
-    );
-  if (route === "/register" || route === "/auth")
+      <div className="auth-layout"><div className="auth-main"><div className="auth-card">
+        <a className="brand" href="/" onClick={(e) => { e.preventDefault(); go("/"); }}><span className="brand-mark">B</span>BikriBook</a>
+        <span className="eyebrow">ACCOUNT RECOVERY</span><h1>Reset your password</h1>
+        <p className="auth-copy">{recovery.step === "email" ? "Enter your registered email to find your recovery question." : recovery.step === "answer" ? `Recovery for ${recovery.email}` : "Your answer is verified. Choose a strong new password."}</p>
+        <form onSubmit={async (e) => {
+          e.preventDefault(); const f = new FormData(e.currentTarget);
+          try {
+            if (recovery.step === "email") {
+              const email = String(f.get("email")).trim();
+              const result = await request("/api/password-reset/request", { method: "POST", body: JSON.stringify({ email }) });
+              if (!result.available) throw new Error("We couldn't start recovery for that email. Check the address or contact support.");
+              setRecovery({ ...recovery, step: "answer", email: result.email, question: result.question, questionKey: result.questionKey }); setNotice("");
+            } else if (recovery.step === "answer") {
+              const result = await request("/api/password-reset/verify", { method: "POST", body: JSON.stringify({ email: recovery.email, answer: f.get("answer") }) });
+              setRecovery({ ...recovery, step: "password", resetToken: result.resetToken }); setNotice("");
+            } else {
+              const password = String(f.get("password") || ""), confirmPassword = String(f.get("confirmPassword") || "");
+              if (!isStrongPassword(password)) throw new Error("Use at least 8 characters with uppercase, lowercase, a number, and a special character.");
+              if (password !== confirmPassword) throw new Error("Passwords do not match.");
+              await request("/api/password-reset/reset", { method: "POST", body: JSON.stringify({ resetToken: recovery.resetToken, password, confirmPassword }) });
+              setRecovery({ step: "email", email: "", question: "", questionKey: "", resetToken: "" }); setNotice("Password updated. You can sign in now.");
+            }
+          } catch (err) { setNotice(err.message); }
+        }}>
+          {recovery.step === "email" && <><label>Email address</label><input name="email" type="email" placeholder="you@business.com" required /></>}
+          {recovery.step === "answer" && <><label>Email address</label><input value={recovery.email} readOnly /><label>{recovery.question}</label><input name="answer" autoComplete="off" required /></>}
+          {recovery.step === "password" && <><label>New password</label>{passwordInput("password", "Create a strong password", visiblePasswords, setVisiblePasswords)}<PasswordRules /><label>Confirm new password</label>{passwordInput("confirmPassword", "Re-enter your password", visiblePasswords, setVisiblePasswords)}</>}
+          {recovery.step !== "email" && <button type="button" className="text-button" onClick={() => { setRecovery({ ...recovery, step: recovery.step === "password" ? "answer" : "email", resetToken: "" }); setNotice(""); }}>Back</button>}
+          <button className="button primary full">{recovery.step === "email" ? "Continue" : recovery.step === "answer" ? "Verify answer" : "Reset password"}</button>
+        </form>
+        {notice && <p className="notice">{notice}</p>}
+        <button className="text-button" onClick={() => go("/auth")}>← Back to sign in</button>
+      </div></div></div>
+    );  if (route === "/register" || route === "/auth")
     return (
       <div className="auth-layout">
         <div className="auth-aside">
@@ -630,7 +612,7 @@ function App() {
               calm workspace.
             </p>
             <div className="aside-note">
-              <span>✳</span>
+              <span>âœ³</span>
               <div>
                 <b>Everything in its place</b>
                 <small>Your menu, daily orders, and sales summary.</small>
@@ -689,14 +671,14 @@ function App() {
                   </button>
                 )}
               </div>
-              {field("password", "At least 8 characters", "password")}
+              {route === "/register" ? <>{passwordField("password", "Create a strong password")}<PasswordRules /><label>Confirm password</label>{passwordField("confirmPassword", "Re-enter your password")}<label>Security question</label><select name="securityQuestion" value={form.securityQuestion || ""} onChange={(e) => setForm({ ...form, securityQuestion: e.target.value })} required><option value="">Choose a security question</option><option value="first_school">What was the name of your first school?</option><option value="birth_city">In which city were you born?</option><option value="mother_maiden_name">What is your mother's maiden name?</option><option value="first_pet">What was the name of your first pet?</option></select><label>Security answer</label><input name="securityAnswer" autoComplete="off" value={form.securityAnswer || ""} onChange={(e) => setForm({ ...form, securityAnswer: e.target.value })} required /></> : passwordField("password", "Password")}
               <button className="button primary full" disabled={busy}>
                 {busy
-                  ? "Please wait…"
+                  ? "Please waitâ€¦"
                   : route === "/register"
                     ? "Create account"
                     : "Sign in"}{" "}
-                <span>→</span>
+                <span>â†’</span>
               </button>
             </form>
             {notice && <p className="notice">{notice}</p>}
@@ -718,7 +700,7 @@ function App() {
             </p>
           </div>
           <div className="auth-bottom">
-            © 2026 BikriBook <span>Built for the way you work.</span>
+            Â© 2026 BikriBook <span>Built for the way you work.</span>
           </div>
         </div>
       </div>
@@ -741,7 +723,7 @@ function App() {
             Sign in
           </button>
           <button className="button primary" onClick={() => go("/register")}>
-            Get started <span>→</span>
+            Get started <span>â†’</span>
           </button>
         </div>
       </header>
@@ -765,7 +747,7 @@ function App() {
             className="button primary hero-button"
             onClick={() => go("/register")}
           >
-            Start for free <span>→</span>
+            Start for free <span>â†’</span>
           </button>
           <div className="hero-proof">
             <div className="avatar-stack">
@@ -786,19 +768,19 @@ function App() {
           <div className="preview-card">
             <div className="preview-head">
               <span>
-                <i></i> TODAY’S OVERVIEW
+                <i></i> TODAYâ€™S OVERVIEW
               </span>
-              <span className="preview-dots">•••</span>
+              <span className="preview-dots">â€¢â€¢â€¢</span>
             </div>
             <small className="preview-date">Wednesday, 5 December</small>
             <div className="preview-total">
               <div>
                 <small>Total sales</small>
                 <b>
-                  ₹8,450<span>.00</span>
+                  â‚¹8,450<span>.00</span>
                 </b>
               </div>
-              <span className="trend">↗ 12.8%</span>
+              <span className="trend">â†— 12.8%</span>
             </div>
             <div className="sparkline">
               <svg viewBox="0 0 420 104" preserveAspectRatio="none">
@@ -830,28 +812,28 @@ function App() {
             <div className="preview-items">
               <span>TOP SELLER</span>
               <div>
-                <span className="food-dot">✳</span>
+                <span className="food-dot">âœ³</span>
                 <b>Masala chai</b>
                 <small>24 cups</small>
-                <strong>₹1,440</strong>
+                <strong>â‚¹1,440</strong>
               </div>
               <div>
-                <span className="food-dot second">✳</span>
+                <span className="food-dot second">âœ³</span>
                 <b>Paneer roll</b>
                 <small>18 plates</small>
-                <strong>₹2,160</strong>
+                <strong>â‚¹2,160</strong>
               </div>
             </div>
           </div>
           <div className="floating-tag">
-            <span>✓</span>
+            <span>âœ“</span>
             <div>
               <b>Order saved</b>
               <small>Just now</small>
             </div>
           </div>
           <div className="floating-seal">
-            <span>✳</span>
+            <span>âœ³</span>
             <small>
               YOUR DAY,
               <br />
@@ -879,9 +861,9 @@ function App() {
         </div>
       </section>
       <footer className="landing-footer">
-        <span>✳ BikriBook</span>
+        <span>âœ³ BikriBook</span>
         <span>Small business. Big heart.</span>
-        <button onClick={() => go("/register")}>Let’s get started →</button>
+        <button onClick={() => go("/register")}>Letâ€™s get started â†’</button>
       </footer>
     </div>
   );

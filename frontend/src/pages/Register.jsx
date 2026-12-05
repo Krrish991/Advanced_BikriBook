@@ -5,7 +5,11 @@ function Register() {
     name: "",
     email: "",
     password: "",
+    confirmPassword: "",
+    securityQuestion: "",
+    securityAnswer: "",
   });
+  const [shown, setShown] = useState({});
 
   const [message, setMessage] = useState("");
   const [loading, setLoading] = useState(false);
@@ -19,6 +23,8 @@ function Register() {
 
   const handleSubmit = async (e) => {
     e.preventDefault();
+    if (formData.password !== formData.confirmPassword) { setMessage("Passwords do not match"); return; }
+    if (!/^(?=.*[A-Z])(?=.*[a-z])(?=.*\d)(?=.*[^A-Za-z0-9\s]).{8,}$/.test(formData.password)) { setMessage("Use at least 8 characters with uppercase, lowercase, a number, and a special character."); return; }
     setLoading(true);
     setMessage("");
 
@@ -38,7 +44,7 @@ function Register() {
       }
 
       setMessage(data.message);
-      setFormData({ name: "", email: "", password: "" });
+      setFormData({ name: "", email: "", password: "", confirmPassword: "", securityQuestion: "", securityAnswer: "" });
     } catch (error) {
       setMessage(error.message);
     } finally {
@@ -77,7 +83,7 @@ function Register() {
         <br />
 
         <input
-          type="password"
+          type={shown.password ? "text" : "password"}
           name="password"
           placeholder="Password (minimum 8 characters)"
           value={formData.password}
@@ -85,6 +91,20 @@ function Register() {
           minLength={8}
           required
         />
+        <button type="button" aria-label={shown.password ? "Hide password" : "Show password"} onClick={() => setShown({ ...shown, password: !shown.password })}>{shown.password ? "Hide" : "Show"}</button>
+
+        <input type={shown.confirmPassword ? "text" : "password"} name="confirmPassword" placeholder="Confirm password" value={formData.confirmPassword} onChange={handleChange} required />
+        <button type="button" aria-label={shown.confirmPassword ? "Hide password" : "Show password"} onClick={() => setShown({ ...shown, confirmPassword: !shown.confirmPassword })}>{shown.confirmPassword ? "Hide" : "Show"}</button>
+        <p>Password must have 8+ characters, uppercase, lowercase, a number, and a special character.</p>
+
+        <select name="securityQuestion" value={formData.securityQuestion} onChange={handleChange} required>
+          <option value="">Choose a security question</option>
+          <option value="first_school">What was the name of your first school?</option>
+          <option value="birth_city">In which city were you born?</option>
+          <option value="mother_maiden_name">What is your mother's maiden name?</option>
+          <option value="first_pet">What was the name of your first pet?</option>
+        </select>
+        <input name="securityAnswer" placeholder="Security answer" value={formData.securityAnswer} onChange={handleChange} required />
 
         <br />
         <br />

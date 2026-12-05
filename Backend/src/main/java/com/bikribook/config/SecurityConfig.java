@@ -33,6 +33,7 @@ public class SecurityConfig {
                                                 "/api/test",
                                                 "/api/auth/**",
                                                 "/api/password-reset/request",
+                                                "/api/password-reset/verify",
                                                 "/api/password-reset/reset")
                                         .permitAll()
                                         .anyRequest()

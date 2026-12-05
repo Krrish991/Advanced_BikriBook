@@ -1,6 +1,8 @@
 package com.bikribook.service;
 
 import com.bikribook.entity.User;
+import com.bikribook.entity.SecurityAnswer;
+import com.bikribook.repository.SecurityAnswerRepository;
 import com.bikribook.repository.UserRepository;
 import java.util.Locale;
 import org.springframework.security.crypto.password.PasswordEncoder;
@@ -12,15 +14,22 @@ public class UserService {
 
     private final UserRepository userRepository;
     private final PasswordEncoder passwordEncoder;
+    private final SecurityAnswerRepository securityAnswers;
 
-    public UserService(UserRepository userRepository, PasswordEncoder passwordEncoder) {
+    public UserService(UserRepository userRepository, PasswordEncoder passwordEncoder, SecurityAnswerRepository securityAnswers) {
         this.userRepository = userRepository;
         this.passwordEncoder = passwordEncoder;
+        this.securityAnswers = securityAnswers;
     }
 
     @Transactional
-    public User registerUser(String name, String email, String password) {
+    public User registerUser(String name, String email, String password, String question, String answer) {
         email = email.trim().toLowerCase(Locale.ROOT);
+        if (!java.util.Set.of("first_school", "birth_city", "mother_name", "first_pet").contains(question))
+            throw new IllegalArgumentException("Choose a valid security question");
+        if (answer == null || answer.trim().isEmpty()) throw new IllegalArgumentException("Security answer is required");
+        if (!password.matches("^(?=.*[A-Z])(?=.*[a-z])(?=.*\\d)(?=.*[^A-Za-z0-9\\s]).{8,}$"))
+            throw new IllegalArgumentException("Password must be at least 8 characters and include uppercase, lowercase, number, and special character");
         if (userRepository.existsByEmail(email))
             throw new IllegalArgumentException("Email already registered");
         User user = new User();
@@ -28,6 +37,12 @@ public class UserService {
         user.setEmail(email);
         user.setPassword(passwordEncoder.encode(password));
 
-        return userRepository.save(user);
+        User saved = userRepository.save(user);
+        SecurityAnswer securityAnswer = new SecurityAnswer();
+        securityAnswer.setUser(saved);
+        securityAnswer.setQuestionKey(question);
+        securityAnswer.setAnswerHash(passwordEncoder.encode(answer.trim().toLowerCase(Locale.ROOT)));
+        securityAnswers.save(securityAnswer);
+        return saved;
     }
 }
