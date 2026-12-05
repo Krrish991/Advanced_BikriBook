@@ -310,7 +310,7 @@ function App() {
               <option value="" disabled>Choose a security question</option>
               <option value="first_school">What was the name of your first school?</option>
               <option value="birth_city">In which city were you born?</option>
-              <option value="mother_name">What is your mother  name?</option>
+              <option value="mother_name">What is your mother's name?</option>
               <option value="first_pet">What was the name of your first pet?</option>
             </select>
             <input name="answer" placeholder="Your answer" autoComplete="off" required />
@@ -557,7 +557,7 @@ function App() {
     );
   if (route === "/forgot-password")
     return (
-      <div className="auth-layout"><div className="auth-main"><div className="auth-card">
+      <div className="auth-layout recovery-layout"><div className="auth-main"><div className="auth-card recovery-card">
         <a className="brand" href="/" onClick={(e) => { e.preventDefault(); go("/"); }}><span className="brand-mark">B</span>BikriBook</a>
         <span className="eyebrow">ACCOUNT RECOVERY</span><h1>Reset your password</h1>
         <p className="auth-copy">{recovery.step === "email" ? "Enter your registered email to find your recovery question." : recovery.step === "answer" ? `Recovery for ${recovery.email}` : "Your answer is verified. Choose a strong new password."}</p>
@@ -639,7 +639,7 @@ function App() {
             <h1>
               {route === "/register"
                 ? "Create your account"
-                : "Sign in to your business"}
+                : "Sign In to your business"}
             </h1>
             <p className="auth-copy">
               {route === "/register"
@@ -667,17 +667,17 @@ function App() {
                     className="text-button"
                     onClick={() => go("/forgot-password")}
                   >
-                    Forgot password?
+                    Forgot Password?
                   </button>
                 )}
               </div>
-              {route === "/register" ? <>{passwordField("password", "Create a strong password")}<PasswordRules /><label>Confirm password</label>{passwordField("confirmPassword", "Re-enter your password")}<label>Security question</label><select name="securityQuestion" value={form.securityQuestion || ""} onChange={(e) => setForm({ ...form, securityQuestion: e.target.value })} required><option value="">Choose a security question</option><option value="first_school">What was the name of your first school?</option><option value="birth_city">In which city were you born?</option><option value="mother_name">What is your mother name?</option><option value="first_pet">What was the name of your first pet?</option></select><label>Security answer</label><input name="securityAnswer" autoComplete="off" value={form.securityAnswer || ""} onChange={(e) => setForm({ ...form, securityAnswer: e.target.value })} required /></> : passwordField("password", "Password")}
+              {route === "/register" ? <>{passwordField("password", "Create a strong password")}<PasswordRules /><label>Confirm Password</label>{passwordField("confirmPassword", "Re-enter your password")}<label>Security Question</label><select name="securityQuestion" value={form.securityQuestion || ""} onChange={(e) => setForm({ ...form, securityQuestion: e.target.value })} required><option value="">Choose a security question</option><option value="first_school">What was the name of your first school?</option><option value="birth_city">In which city were you born?</option><option value="mother_name">What is your mother's name?</option><option value="first_pet">What was the name of your first pet?</option></select><label>Security Answer</label><input name="securityAnswer" autoComplete="off" value={form.securityAnswer || ""} onChange={(e) => setForm({ ...form, securityAnswer: e.target.value })} required /></> : passwordField("password", "Password")}
               <button className="button primary full" disabled={busy}>
                 {busy
                   ? "Please waitâ€¦"
                   : route === "/register"
-                    ? "Create account"
-                    : "Sign in"}{" "}
+                    ? "Sign Up"
+                    : "Sign In"}{" "}
                 <span>â†’</span>
               </button>
             </form>
@@ -692,7 +692,7 @@ function App() {
                   go(route === "/register" ? "/auth" : "/register")
                 }
               >
-                {route === "/register" ? "Sign in" : "Create an account"}
+                {route === "/register" ? "Sign In" : "Sign Up"}
               </button>
             </p>
             <p className="privacy-note">
@@ -720,7 +720,7 @@ function App() {
         </a>
         <div className="user-area">
           <button className="button ghost" onClick={() => go("/auth")}>
-            Sign in
+            Sign In
           </button>
           <button className="button primary" onClick={() => go("/register")}>
             Get started <span>â†’</span>

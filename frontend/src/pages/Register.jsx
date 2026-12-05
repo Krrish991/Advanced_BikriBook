@@ -55,7 +55,7 @@ function Register() {
   return (
     <div style={{ maxWidth: "400px", margin: "50px auto" }}>
       <h1>BikriBook</h1>
-      <h2>Create Account</h2>
+      <h2>Sign Up</h2>
 
       <form onSubmit={handleSubmit}>
         <input
@@ -93,7 +93,7 @@ function Register() {
         />
         <button type="button" aria-label={shown.password ? "Hide password" : "Show password"} onClick={() => setShown({ ...shown, password: !shown.password })}>{shown.password ? "Hide" : "Show"}</button>
 
-        <input type={shown.confirmPassword ? "text" : "password"} name="confirmPassword" placeholder="Confirm password" value={formData.confirmPassword} onChange={handleChange} required />
+        <input type={shown.confirmPassword ? "text" : "password"} name="confirmPassword" placeholder="Confirm Password" value={formData.confirmPassword} onChange={handleChange} required />
         <button type="button" aria-label={shown.confirmPassword ? "Hide password" : "Show password"} onClick={() => setShown({ ...shown, confirmPassword: !shown.confirmPassword })}>{shown.confirmPassword ? "Hide" : "Show"}</button>
         <p>Password must have 8+ characters, uppercase, lowercase, a number, and a special character.</p>
 
@@ -101,16 +101,16 @@ function Register() {
           <option value="">Choose a security question</option>
           <option value="first_school">What was the name of your first school?</option>
           <option value="birth_city">In which city were you born?</option>
-          <option value="mother_name">What is your mother name?</option>
+          <option value="mother_name">What is your mother's name?</option>
           <option value="first_pet">What was the name of your first pet?</option>
         </select>
-        <input name="securityAnswer" placeholder="Security answer" value={formData.securityAnswer} onChange={handleChange} required />
+        <input name="securityAnswer" placeholder="Security Answer" value={formData.securityAnswer} onChange={handleChange} required />
 
         <br />
         <br />
 
         <button type="submit" disabled={loading}>
-          {loading ? "Creating Account..." : "Create Account"}
+          {loading ? "Creating Account..." : "Sign Up"}
         </button>
       </form>
 

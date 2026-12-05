@@ -1102,3 +1102,33 @@ td b {
     font-size: 9px;
   }
 }
+
+/* Account recovery page alignment */
+.recovery-card {
+  text-align: center;
+}
+.recovery-card > .brand {
+  display: flex;
+  justify-content: center;
+  margin-bottom: 30px;
+}
+.recovery-card > .eyebrow {
+  text-align: center;
+}
+.recovery-card h1,
+.recovery-card .auth-copy {
+  text-align: center;
+}
+.recovery-card form {
+  width: 100%;
+}
+.recovery-card form label {
+  text-align: left;
+}
+.recovery-card form > .button.full {
+  display: block;
+}
+.recovery-card > .text-button {
+  display: block;
+  margin: 20px auto 0;
+}
