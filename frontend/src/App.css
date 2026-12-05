@@ -649,9 +649,14 @@
 .date-control input {
   border: 1px solid #e2e7df;
   background: #fff;
-  padding: 9px;
-  border-radius: 6px;
+  padding: 12px 14px;
+  border-radius: 8px;
   color: #435648;
+  font-size: 14px;
+  width: 200px;
+  min-height: 44px;
+  box-sizing: border-box;
+  cursor: pointer;
 }
 .stats {
   display: grid;
@@ -1046,10 +1051,12 @@ td b {
   .date-control {
     font-size: 8px;
   }
-  .date-control input {
-    font-size: 10px;
-    width: 130px;
-  }
+ .date-control input {
+  font-size: 13px;
+  width: 180px;
+  min-height: 42px;
+  padding: 10px 12px;
+}
   .stats {
     gap: 7px;
   }
