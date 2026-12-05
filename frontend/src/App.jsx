@@ -310,7 +310,7 @@ function App() {
               <option value="" disabled>Choose a security question</option>
               <option value="first_school">What was the name of your first school?</option>
               <option value="birth_city">In which city were you born?</option>
-              <option value="mother_maiden_name">What is your mother's maiden name?</option>
+              <option value="mother_name">What is your mother  name?</option>
               <option value="first_pet">What was the name of your first pet?</option>
             </select>
             <input name="answer" placeholder="Your answer" autoComplete="off" required />
@@ -671,7 +671,7 @@ function App() {
                   </button>
                 )}
               </div>
-              {route === "/register" ? <>{passwordField("password", "Create a strong password")}<PasswordRules /><label>Confirm password</label>{passwordField("confirmPassword", "Re-enter your password")}<label>Security question</label><select name="securityQuestion" value={form.securityQuestion || ""} onChange={(e) => setForm({ ...form, securityQuestion: e.target.value })} required><option value="">Choose a security question</option><option value="first_school">What was the name of your first school?</option><option value="birth_city">In which city were you born?</option><option value="mother_maiden_name">What is your mother's maiden name?</option><option value="first_pet">What was the name of your first pet?</option></select><label>Security answer</label><input name="securityAnswer" autoComplete="off" value={form.securityAnswer || ""} onChange={(e) => setForm({ ...form, securityAnswer: e.target.value })} required /></> : passwordField("password", "Password")}
+              {route === "/register" ? <>{passwordField("password", "Create a strong password")}<PasswordRules /><label>Confirm password</label>{passwordField("confirmPassword", "Re-enter your password")}<label>Security question</label><select name="securityQuestion" value={form.securityQuestion || ""} onChange={(e) => setForm({ ...form, securityQuestion: e.target.value })} required><option value="">Choose a security question</option><option value="first_school">What was the name of your first school?</option><option value="birth_city">In which city were you born?</option><option value="mother_name">What is your mother name?</option><option value="first_pet">What was the name of your first pet?</option></select><label>Security answer</label><input name="securityAnswer" autoComplete="off" value={form.securityAnswer || ""} onChange={(e) => setForm({ ...form, securityAnswer: e.target.value })} required /></> : passwordField("password", "Password")}
               <button className="button primary full" disabled={busy}>
                 {busy
                   ? "Please waitâ€¦"
