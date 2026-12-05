@@ -627,7 +627,7 @@
   display: flex;
   justify-content: space-between;
   align-items: end;
-  padding: 43px 0 26px;
+  padding: 16px 0 26px;
 }
 .welcome h1 {
   font: 700 29px Manrope;
@@ -665,11 +665,11 @@
   margin-bottom: 20px;
 }
 .business-name {
-  margin: 0 0 22px;
+  margin: 19px 0 0;
   color: #304337;
-  font: 700 clamp(22px, 3vw, 32px)/1.25 Manrope, sans-serif;
-  letter-spacing: -0.8px;
-  text-align: center;
+  font: 600 16px/1.35 Manrope, sans-serif;
+  letter-spacing: -0.2px;
+  text-align: left;
 }
 .stat-card {
   padding: 19px 21px;

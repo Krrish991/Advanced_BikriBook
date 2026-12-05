@@ -31,9 +31,11 @@ async function request(path, options = {}) {
       localStorage.removeItem("bikribook-token");
       if (location.pathname === "/dashboard") location.href = "/auth";
     }
-    throw new Error(
+    const error = new Error(
       data.message || Object.values(data).join(", ") || "Request failed",
     );
+    error.status = res.status;
+    throw error;
   }
   return data;
 }
@@ -46,6 +48,8 @@ function App() {
   const [menu, setMenu] = useState([]),
     [sales, setSales] = useState([]),
     [profile, setProfile] = useState(null);
+  const [profileStatus, setProfileStatus] = useState("loading");
+  const [profileError, setProfileError] = useState("");
   const [date, setDate] = useState(new Date().toISOString().slice(0, 10)),
     [quantities, setQuantities] = useState({}),
     [editing, setEditing] = useState(null);
@@ -65,24 +69,51 @@ function App() {
   const load = useCallback(async () => {
     if (!token) return;
     try {
-      const [m, s, p] = await Promise.all([
+      const [m, s] = await Promise.all([
         request("/api/menu-items"),
         request(`/api/sales?date=${date}`),
-        request("/api/business-profile"),
       ]);
       setMenu(m);
       setSales(s.sales || s);
-      setProfile(p);
     } catch (e) {
       if (!e.message.includes("404")) setNotice(e.message);
     }
   }, [token, date]);
+  const loadProfile = useCallback(async () => {
+    if (!token) return;
+    setProfileStatus("loading");
+    setProfileError("");
+    try {
+      const result = await request("/api/business-profile");
+      if (!result || typeof result !== "object" || Array.isArray(result) ||
+          typeof result.businessName !== "string" || !result.businessName.trim() ||
+          typeof result.ownerName !== "string" || !result.ownerName.trim()) {
+        throw new Error("The business profile response was not valid.");
+      }
+      setProfile(result);
+      setProfileStatus("exists");
+    } catch (e) {
+      setProfile(null);
+      if (e.status === 404) {
+        setProfileStatus("missing");
+      } else {
+        setProfileStatus("error");
+        setProfileError(e.message || "Could not load the business profile.");
+      }
+    }
+  }, [token]);
   useEffect(() => {
     if (route === "/dashboard" && token) {
       const id = setTimeout(() => load(), 0);
       return () => clearTimeout(id);
     }
   }, [route, token, load]);
+  useEffect(() => {
+    if (route === "/dashboard" && token) {
+      const id = setTimeout(() => loadProfile(), 0);
+      return () => clearTimeout(id);
+    }
+  }, [route, token, loadProfile]);
   const summary = useMemo(() => {
     const rows = new Map();
     sales.forEach((s) =>
@@ -125,6 +156,8 @@ function App() {
           body: JSON.stringify(form),
         });
         setProfile(null);
+        setProfileStatus("loading");
+        setProfileError("");
         localStorage.setItem("bikribook-token", d.token);
         setToken(d.token);
         setUserName(d.user.name);
@@ -186,7 +219,14 @@ function App() {
         method: "PUT",
         body: JSON.stringify(body),
       });
+      if (!savedProfile || typeof savedProfile !== "object" || Array.isArray(savedProfile) ||
+          typeof savedProfile.businessName !== "string" || !savedProfile.businessName.trim() ||
+          typeof savedProfile.ownerName !== "string" || !savedProfile.ownerName.trim()) {
+        throw new Error("The saved business profile response was not valid.");
+      }
       setProfile(savedProfile);
+      setProfileStatus("exists");
+      setProfileError("");
       setNotice("Business profile saved");
     } catch (e2) {
       setNotice(e2.message);
@@ -223,13 +263,15 @@ function App() {
             <span className="brand-mark">B</span>BikriBook
           </a>
           <div className="user-area">
-            <span>{userName || "Your business"}</span>
+            <span>{profile?.businessName || "Your business"}</span>
             <button
               className="button ghost"
               onClick={() => {
                 localStorage.removeItem("bikribook-token");
                 setToken(null);
                 setProfile(null);
+                setProfileStatus("loading");
+                setProfileError("");
                 go("/auth");
               }}
             >
@@ -237,6 +279,11 @@ function App() {
             </button>
           </div>
         </header>
+        {profile?.businessName && (
+          <div className="business-name" aria-live="polite">
+            {profile.businessName}
+          </div>
+        )}
         <section className="welcome">
           <div>
             <span className="eyebrow">YOUR BUSINESS, AT A GLANCE</span>
@@ -252,11 +299,6 @@ function App() {
             />
           </label>
         </section>
-        {profile?.businessName && (
-          <div className="business-name" aria-live="polite">
-            {profile.businessName}
-          </div>
-        )}
         {notice && <div className="notice">{notice}</div>}
         <div className="stats">
           <article className="stat-card accent-card">
@@ -283,7 +325,9 @@ function App() {
             <small>Units across today’s sales</small>
           </article>
         </div>
-        {!profile && (
+        {profileStatus === "loading" && <div className="notice">Loading business profile…</div>}
+        {profileStatus === "error" && <div className="notice">{profileError}</div>}
+        {(profileStatus === "missing" || profileStatus === "error") && (
           <section className="panel profile-panel">
             <div className="panel-heading">
               <div>

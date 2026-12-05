@@ -5,6 +5,7 @@ import com.bikribook.repository.*;
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.*;
 import org.springframework.http.HttpStatus;
+import org.springframework.http.ResponseEntity;
 import org.springframework.security.core.Authentication;
 import org.springframework.web.bind.annotation.*;
 import org.springframework.web.server.ResponseStatusException;
@@ -21,16 +22,14 @@ public class BusinessProfileController {
     }
 
     @GetMapping
-    public Object get(Authentication a) {
-        return profiles
-                .findByUserId(user(a).getId())
-                .<Object>map(
-                        p -> new Response(p.getBusinessName(), p.getOwnerName()))
-                .orElse(null);
+    public ResponseEntity<Response> get(Authentication a) {
+        return profiles.findByUserId(user(a).getId())
+                .map(p -> ResponseEntity.ok(new Response(p.getBusinessName(), p.getOwnerName())))
+                .orElseGet(() -> ResponseEntity.notFound().build());
     }
 
     @PutMapping
-    public Object save(Authentication a, @Valid @RequestBody Request r) {
+    public Response save(Authentication a, @Valid @RequestBody Request r) {
         User u = user(a);
         BusinessProfile p = profiles.findByUserId(u.getId()).orElseGet(BusinessProfile::new);
         p.setUser(u);
@@ -46,8 +45,7 @@ public class BusinessProfileController {
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.UNAUTHORIZED));
     }
 
-    public record Request(
-            @NotBlank String businessName, @NotBlank String ownerName) {}
+    public record Request(@NotBlank String businessName, @NotBlank String ownerName) {}
 
     public record Response(String businessName, String ownerName) {}
 }
