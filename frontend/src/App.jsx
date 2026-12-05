@@ -276,47 +276,6 @@ function App() {
             <small>Units across today’s sales</small>
           </article>
         </div>
-        <section className="panel">
-          <div className="panel-heading">
-            <div>
-              <span className="eyebrow">ACCOUNT SECURITY</span>
-              <h2>Set Security Question</h2>
-            </div>
-          </div>
-          <p className="auth-copy">
-            Choose a security question and answer you can remember. Your answer is stored securely and never
-            displayed again.
-          </p>
-          <form
-            className="form-grid"
-            onSubmit={async (e) => {
-              e.preventDefault();
-              const f = new FormData(e.currentTarget);
-              try {
-                await request("/api/password-reset/security-answers", {
-                  method: "POST",
-                  body: JSON.stringify({
-                    answers: { [f.get("question")]: f.get("answer") },
-                  }),
-                });
-                e.currentTarget.reset();
-                setNotice("Recovery question saved");
-              } catch (err) {
-                setNotice(err.message);
-              }
-            }}
-          >
-            <select name="question" required defaultValue="">
-              <option value="" disabled>Choose a security question</option>
-              <option value="first_school">What was the name of your first school?</option>
-              <option value="birth_city">In which city were you born?</option>
-              <option value="mother_name">What is your mother's name?</option>
-              <option value="first_pet">What was the name of your first pet?</option>
-            </select>
-            <input name="answer" placeholder="Your answer" autoComplete="off" required />
-            <button className="button primary">Save Security Question</button>
-          </form>
-        </section>
         {!profile && (
           <section className="panel profile-panel">
             <div className="panel-heading">
