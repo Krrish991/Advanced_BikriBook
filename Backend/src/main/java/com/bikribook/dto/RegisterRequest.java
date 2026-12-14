@@ -10,6 +10,12 @@ public class RegisterRequest {
     @NotBlank(message = "Name is required")
     private String name;
 
+    @NotBlank(message = "Business name is required")
+    private String businessName;
+
+    @NotBlank(message = "Owner name is required")
+    private String ownerName;
+
     @NotBlank(message = "Email is required")
     @Email(message = "Enter a valid email")
     private String email;
@@ -34,6 +40,11 @@ public class RegisterRequest {
     public void setName(String name) {
         this.name = name;
     }
+
+    public String getBusinessName() { return businessName; }
+    public void setBusinessName(String businessName) { this.businessName = businessName; }
+    public String getOwnerName() { return ownerName; }
+    public void setOwnerName(String ownerName) { this.ownerName = ownerName; }
 
     public String getEmail() {
         return email;

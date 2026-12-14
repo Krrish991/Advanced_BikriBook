@@ -3,6 +3,8 @@ import { useState } from "react";
 function Register() {
   const [formData, setFormData] = useState({
     name: "",
+    businessName: "",
+    ownerName: "",
     email: "",
     password: "",
     confirmPassword: "",
@@ -44,7 +46,7 @@ function Register() {
       }
 
       setMessage(data.message);
-      setFormData({ name: "", email: "", password: "", confirmPassword: "", securityQuestion: "", securityAnswer: "" });
+      setFormData({ name: "", businessName: "", ownerName: "", email: "", password: "", confirmPassword: "", securityQuestion: "", securityAnswer: "" });
     } catch (error) {
       setMessage(error.message);
     } finally {
@@ -63,6 +65,24 @@ function Register() {
           name="name"
           placeholder="Your name"
           value={formData.name}
+          onChange={handleChange}
+          required
+        />
+
+        <h3>Business Details</h3>
+        <input
+          type="text"
+          name="businessName"
+          placeholder="Business Name"
+          value={formData.businessName}
+          onChange={handleChange}
+          required
+        />
+        <input
+          type="text"
+          name="ownerName"
+          placeholder="Owner Name"
+          value={formData.ownerName}
           onChange={handleChange}
           required
         />

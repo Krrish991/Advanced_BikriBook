@@ -211,27 +211,6 @@ function App() {
       setNotice(e.message);
     }
   }
-  async function saveProfile(e) {
-    e.preventDefault();
-    const body = Object.fromEntries(new FormData(e.currentTarget));
-    try {
-      const savedProfile = await request("/api/business-profile", {
-        method: "PUT",
-        body: JSON.stringify(body),
-      });
-      if (!savedProfile || typeof savedProfile !== "object" || Array.isArray(savedProfile) ||
-          typeof savedProfile.businessName !== "string" || !savedProfile.businessName.trim() ||
-          typeof savedProfile.ownerName !== "string" || !savedProfile.ownerName.trim()) {
-        throw new Error("The saved business profile response was not valid.");
-      }
-      setProfile(savedProfile);
-      setProfileStatus("exists");
-      setProfileError("");
-      setNotice("Business profile saved");
-    } catch (e2) {
-      setNotice(e2.message);
-    }
-  }
   const field = (key, placeholder, type = "text", required = true) => (
     <input
       name={key}
@@ -327,21 +306,6 @@ function App() {
         </div>
         {profileStatus === "loading" && <div className="notice">Loading business profile…</div>}
         {profileStatus === "error" && <div className="notice">{profileError}</div>}
-        {(profileStatus === "missing" || profileStatus === "error") && (
-          <section className="panel profile-panel">
-            <div className="panel-heading">
-              <div>
-                <span className="eyebrow">GET STARTED</span>
-                <h2>Set up your business</h2>
-              </div>
-            </div>
-            <form className="form-grid" onSubmit={saveProfile}>
-              <input name="businessName" placeholder="Business name" required />
-              <input name="ownerName" placeholder="Owner name" required />
-              <button className="button primary">Save profile</button>
-            </form>
-          </section>
-        )}
         <div className="content-grid">
           <section className="panel">
             <div className="panel-heading">
@@ -663,6 +627,11 @@ function App() {
                 <>
                   <label>Your name</label>
                   {field("name", "e.g. Asha Patel")}
+                  <h2>Business Details</h2>
+                  <label>Business Name</label>
+                  {field("businessName", "e.g. Asha's Kitchen")}
+                  <label>Owner Name</label>
+                  {field("ownerName", "e.g. Asha Patel")}
                 </>
               )}
               <label>Email address</label>

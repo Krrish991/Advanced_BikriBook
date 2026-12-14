@@ -2,6 +2,8 @@ package com.bikribook.service;
 
 import com.bikribook.entity.User;
 import com.bikribook.entity.SecurityAnswer;
+import com.bikribook.entity.BusinessProfile;
+import com.bikribook.repository.BusinessProfileRepository;
 import com.bikribook.repository.SecurityAnswerRepository;
 import com.bikribook.repository.UserRepository;
 import java.util.Locale;
@@ -15,16 +17,20 @@ public class UserService {
     private final UserRepository userRepository;
     private final PasswordEncoder passwordEncoder;
     private final SecurityAnswerRepository securityAnswers;
+    private final BusinessProfileRepository businessProfiles;
 
-    public UserService(UserRepository userRepository, PasswordEncoder passwordEncoder, SecurityAnswerRepository securityAnswers) {
+    public UserService(UserRepository userRepository, PasswordEncoder passwordEncoder, SecurityAnswerRepository securityAnswers, BusinessProfileRepository businessProfiles) {
         this.userRepository = userRepository;
         this.passwordEncoder = passwordEncoder;
         this.securityAnswers = securityAnswers;
+        this.businessProfiles = businessProfiles;
     }
 
     @Transactional
-    public User registerUser(String name, String email, String password, String question, String answer) {
+    public User registerUser(String name, String email, String password, String question, String answer, String businessName, String ownerName) {
         email = email.trim().toLowerCase(Locale.ROOT);
+        if (businessName == null || businessName.isBlank()) throw new IllegalArgumentException("Business name is required");
+        if (ownerName == null || ownerName.isBlank()) throw new IllegalArgumentException("Owner name is required");
         if (!java.util.Set.of("first_school", "birth_city", "mother_name", "first_pet").contains(question))
             throw new IllegalArgumentException("Choose a valid security question");
         if (answer == null || answer.trim().isEmpty()) throw new IllegalArgumentException("Security answer is required");
@@ -43,6 +49,11 @@ public class UserService {
         securityAnswer.setQuestionKey(question);
         securityAnswer.setAnswerHash(passwordEncoder.encode(answer.trim().toLowerCase(Locale.ROOT)));
         securityAnswers.save(securityAnswer);
+        BusinessProfile profile = new BusinessProfile();
+        profile.setUser(saved);
+        profile.setBusinessName(businessName.trim());
+        profile.setOwnerName(ownerName.trim());
+        businessProfiles.save(profile);
         return saved;
     }
 }

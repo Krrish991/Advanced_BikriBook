@@ -32,7 +32,7 @@ public class AuthController {
         try {
             if (!r.getPassword().equals(r.getConfirmPassword()))
                 return ResponseEntity.badRequest().body(Map.of("message", "Passwords do not match"));
-            User u = service.registerUser(r.getName(), r.getEmail(), r.getPassword(), r.getSecurityQuestion(), r.getSecurityAnswer());
+            User u = service.registerUser(r.getName(), r.getEmail(), r.getPassword(), r.getSecurityQuestion(), r.getSecurityAnswer(), r.getBusinessName(), r.getOwnerName());
             return ResponseEntity.status(201)
                     .body(
                             Map.of(
