@@ -2,6 +2,7 @@ package com.bikribook.controller;
 
 import com.bikribook.entity.*;
 import com.bikribook.repository.*;
+import com.bikribook.dto.SalesPaymentSummary;
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.*;
 import java.math.BigDecimal;
@@ -37,6 +38,16 @@ public class SaleController {
                 .stream()
                 .map(this::response)
                 .toList();
+    }
+
+    @GetMapping("/summary")
+    @Transactional(readOnly = true)
+    public SalesPaymentSummary paymentSummary(
+            Authentication a,
+            @RequestParam @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate date) {
+        return sales.summarizePaymentModes(
+                user(a).getId(), date.atStartOfDay(), date.plusDays(1).atStartOfDay(),
+                PaymentMode.CASH, PaymentMode.ONLINE);
     }
 
     @PostMapping

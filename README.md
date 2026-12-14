@@ -54,7 +54,7 @@ Open the Vite URL shown in the terminal (normally http://localhost:5173).
 - `POST /api/auth/register`, `POST /api/auth/login`, `POST /api/auth/logout`
 - `GET|PUT /api/business-profile`
 - `GET|POST /api/menu-items`, `PUT|DELETE /api/menu-items/{id}`
-- `GET /api/sales?date=YYYY-MM-DD`, `POST /api/sales`
+- `GET /api/sales?date=YYYY-MM-DD`, `GET /api/sales/summary?date=YYYY-MM-DD`, `POST /api/sales`
 - `POST /api/password-reset/request` returns the account's recovery question when available; `POST /api/password-reset/verify` verifies its answer and issues a short-lived reset token; `POST /api/password-reset/reset` consumes that token with the new password and confirmation.
 - New registrations require one security question and answer. Authenticated users can update them with `POST /api/password-reset/security-answers`.
 

@@ -48,6 +48,7 @@ function App() {
   const [menu, setMenu] = useState([]),
     [sales, setSales] = useState([]),
     [profile, setProfile] = useState(null);
+  const [paymentSummary, setPaymentSummary] = useState({ cashSales: 0, onlineSales: 0, combinedSales: 0 });
   const [profileStatus, setProfileStatus] = useState("loading");
   const [profileError, setProfileError] = useState("");
   const [date, setDate] = useState(new Date().toISOString().slice(0, 10)),
@@ -74,12 +75,14 @@ function App() {
   const load = useCallback(async () => {
     if (!token) return;
     try {
-      const [m, s] = await Promise.all([
+      const [m, s, paymentTotals] = await Promise.all([
         request("/api/menu-items"),
         request(`/api/sales?date=${date}`),
+        request(`/api/sales/summary?date=${date}`),
       ]);
       setMenu(m);
       setSales(s.sales || s);
+      setPaymentSummary(paymentTotals);
     } catch (e) {
       if (!e.message.includes("404")) setNotice(e.message);
     }
@@ -138,8 +141,6 @@ function App() {
     return [...rows.values()];
   }, [sales]);
   const total = sales.reduce((n, s) => n + Number(s.total || 0), 0);
-  const cashTotal = sales.reduce((n, s) => n + (s.paymentMode === "CASH" ? Number(s.total || 0) : 0), 0);
-  const onlineTotal = sales.reduce((n, s) => n + (s.paymentMode === "ONLINE" ? Number(s.total || 0) : 0), 0);
   async function submitAuth(e, mode) {
     e.preventDefault();
     if (mode === "register") {
@@ -294,7 +295,7 @@ function App() {
             />
           </label>
         </section>
-        {notice && <div className="notice">{notice}</div>}
+        {notice && <div className={`notice ${notice === "Select Cash or Online before saving the order." ? "payment-warning" : ""}`}>{notice}</div>}
         <div className="stats">
           <article className="stat-card accent-card">
             <span>
@@ -321,11 +322,11 @@ function App() {
           </article>
         </div>
         <section className="payment-summary" aria-label="Sales by payment mode">
-          <div><span>Cash sales</span><strong>₹{cashTotal.toFixed(2)}</strong></div>
-          <div><span>Online sales</span><strong>₹{onlineTotal.toFixed(2)}</strong></div>
-          <div><span>Combined total sales</span><strong>₹{(cashTotal + onlineTotal).toFixed(2)}</strong></div>
+          <div><span>Cash sales</span><strong>₹{Number(paymentSummary.cashSales || 0).toFixed(2)}</strong></div>
+          <div><span>Online sales</span><strong>₹{Number(paymentSummary.onlineSales || 0).toFixed(2)}</strong></div>
+          <div><span>Combined total sales</span><strong>₹{Number(paymentSummary.combinedSales || 0).toFixed(2)}</strong></div>
         </section>
-        <small className="payment-summary-note">Historical sales recorded before payment tracking are not included in these payment totals.</small>
+       
         {profileStatus === "loading" && <div className="notice">Loading business profile…</div>}
         {profileStatus === "error" && <div className="notice">{profileError}</div>}
         <div className="content-grid">
