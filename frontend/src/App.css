@@ -866,6 +866,74 @@
   font-size: 10px;
   padding: 10px 13px;
 }
+.order-actions {
+  display: flex;
+  align-items: end;
+  gap: 10px;
+}
+.payment-picker {
+  display: flex;
+  gap: 6px;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+.payment-picker legend {
+  padding: 0;
+  margin-bottom: 5px;
+  color: #89938a;
+  font-size: 9px;
+}
+.payment-option {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+  min-height: 34px;
+  padding: 6px 9px;
+  border: 1px solid #e2e8df;
+  border-radius: 7px;
+  background: #fff;
+  color: #667469;
+  font: inherit;
+  font-size: 10px;
+  cursor: pointer;
+  transition: border-color .15s ease, background .15s ease, color .15s ease;
+}
+.payment-option svg {
+  width: 15px;
+  height: 15px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.7;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.payment-option:hover,
+.payment-option:focus-visible {
+  border-color: #8ba58b;
+  outline: none;
+}
+.payment-option.selected {
+  border-color: #4f8159;
+  background: #edf5ed;
+  color: #35623d;
+  box-shadow: 0 0 0 1px #4f8159;
+}
+.payment-summary {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 10px;
+  margin: -5px 0 16px;
+  padding: 12px 14px;
+  border: 1px solid #e9eee6;
+  border-radius: 10px;
+  background: #fff;
+}
+.payment-summary div { display: flex; flex-direction: column; gap: 4px; }
+.payment-summary span { color: #89938a; font-size: 9px; }
+.payment-summary strong { color: #3e5945; font-size: 13px; }
+.payment-summary-note { display: block; margin: -11px 0 16px 2px; color: #9aa39a; font-size: 9px; }
 .empty-state {
   min-height: 156px;
   display: flex;
@@ -988,6 +1056,13 @@ td b {
   .topbar {
     height: 69px;
   }
+  .order-footer { align-items: stretch; flex-direction: column; gap: 12px; }
+  .order-actions { align-items: stretch; flex-direction: column; }
+  .payment-picker { width: 100%; }
+  .payment-option { flex: 1; }
+  .payment-summary { gap: 7px; padding: 10px; }
+  .payment-summary span { font-size: 8px; }
+  .payment-summary strong { font-size: 11px; }
   .brand {
     font-size: 18px;
   }

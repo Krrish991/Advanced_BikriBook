@@ -25,6 +25,10 @@ $env:JWT_SECRET = "<random secret of at least 32 characters>"
 
 Before deploying the updated backend, apply `Backend/src/main/resources/db/migration/V1__remove_business_profile_contact_columns.sql` to the configured PostgreSQL database. It drops only `business_profiles.phone_number` and `business_profiles.address`; existing profile rows and relationships are preserved. This repository does not configure an automatic migration runner, so apply the script once with `psql` (or an equivalent PostgreSQL client). The statements are safe to rerun.
 
+## Sale payment mode migration
+
+Before deploying payment mode tracking, apply `Backend/src/main/resources/db/migration/V2__add_sale_payment_mode.sql` to the configured PostgreSQL database. The migration preserves all existing sales and leaves their payment mode `NULL` because historical payment methods were not recorded. New sales accept only `CASH` and `ONLINE`. This repository does not configure an automatic migration runner, so apply the script with `psql` (or an equivalent PostgreSQL client); it is safe to rerun.
+
 ## Start
 
 In one terminal:

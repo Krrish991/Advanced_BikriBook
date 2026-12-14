@@ -23,6 +23,10 @@ public class Sale {
     @Column(nullable = false, precision = 12, scale = 2)
     private BigDecimal total = BigDecimal.ZERO;
 
+    @Enumerated(EnumType.STRING)
+    @Column(name = "payment_mode", length = 16)
+    private PaymentMode paymentMode;
+
     @OneToMany(mappedBy = "sale", cascade = CascadeType.ALL, orphanRemoval = true)
     private List<SaleItem> items = new ArrayList<>();
 
@@ -52,6 +56,14 @@ public class Sale {
 
     public void setTotal(BigDecimal v) {
         total = v;
+    }
+
+    public PaymentMode getPaymentMode() {
+        return paymentMode;
+    }
+
+    public void setPaymentMode(PaymentMode v) {
+        paymentMode = v;
     }
 
     public List<SaleItem> getItems() {

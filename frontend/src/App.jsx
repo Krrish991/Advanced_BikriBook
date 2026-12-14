@@ -53,8 +53,13 @@ function App() {
   const [date, setDate] = useState(new Date().toISOString().slice(0, 10)),
     [quantities, setQuantities] = useState({}),
     [editing, setEditing] = useState(null);
+  const [paymentMode, setPaymentMode] = useState("");
   const [form, setForm] = useState({ name: "", email: "", password: "" });
   const [visiblePasswords, setVisiblePasswords] = useState({});
+  const clearAuthForm = () => {
+    setForm({ name: "", email: "", password: "", confirmPassword: "", businessName: "", ownerName: "", securityQuestion: "", securityAnswer: "" });
+    setVisiblePasswords({});
+  };
   const [recovery, setRecovery] = useState({ step: "email", email: "", question: "", questionKey: "", resetToken: "" });
   const go = (path) => {
     history.pushState({}, "", path);
@@ -133,6 +138,8 @@ function App() {
     return [...rows.values()];
   }, [sales]);
   const total = sales.reduce((n, s) => n + Number(s.total || 0), 0);
+  const cashTotal = sales.reduce((n, s) => n + (s.paymentMode === "CASH" ? Number(s.total || 0) : 0), 0);
+  const onlineTotal = sales.reduce((n, s) => n + (s.paymentMode === "ONLINE" ? Number(s.total || 0) : 0), 0);
   async function submitAuth(e, mode) {
     e.preventDefault();
     if (mode === "register") {
@@ -148,6 +155,7 @@ function App() {
           method: "POST",
           body: JSON.stringify(form),
         });
+        clearAuthForm();
         setNotice("Account created. Please sign in.");
         go("/auth");
       } else {
@@ -199,12 +207,17 @@ function App() {
         rate: x.price,
       }));
     if (!items.length) return;
+    if (!paymentMode) {
+      setNotice("Select Cash or Online before saving the order.");
+      return;
+    }
     try {
       await request("/api/sales", {
         method: "POST",
-        body: JSON.stringify({ items }),
+        body: JSON.stringify({ items, paymentMode }),
       });
       setQuantities({});
+      setPaymentMode("");
       await load();
       setNotice("Order recorded");
     } catch (e) {
@@ -217,6 +230,7 @@ function App() {
       required={required}
       type={type === "password" && visiblePasswords[key] ? "text" : type}
       placeholder={placeholder}
+      autoComplete={key === "email" ? (route === "/register" ? "email" : "username") : key === "password" ? (route === "/register" ? "new-password" : "current-password") : key === "confirmPassword" ? "new-password" : "off"}
       value={form[key]}
       onChange={(e) => setForm({ ...form, [key]: e.target.value })}
     />
@@ -248,6 +262,8 @@ function App() {
               onClick={() => {
                 localStorage.removeItem("bikribook-token");
                 setToken(null);
+                clearAuthForm();
+                setNotice("");
                 setProfile(null);
                 setProfileStatus("loading");
                 setProfileError("");
@@ -304,6 +320,12 @@ function App() {
             <small>Units across today’s sales</small>
           </article>
         </div>
+        <section className="payment-summary" aria-label="Sales by payment mode">
+          <div><span>Cash sales</span><strong>₹{cashTotal.toFixed(2)}</strong></div>
+          <div><span>Online sales</span><strong>₹{onlineTotal.toFixed(2)}</strong></div>
+          <div><span>Combined total sales</span><strong>₹{(cashTotal + onlineTotal).toFixed(2)}</strong></div>
+        </section>
+        <small className="payment-summary-note">Historical sales recorded before payment tracking are not included in these payment totals.</small>
         {profileStatus === "loading" && <div className="notice">Loading business profile…</div>}
         {profileStatus === "error" && <div className="notice">{profileError}</div>}
         <div className="content-grid">
@@ -467,9 +489,20 @@ function App() {
                         .toFixed(2)}
                     </strong>
                   </span>
-                  <button className="button primary" onClick={placeOrder}>
-                    Save order <span>→</span>
-                  </button>
+                  <div className="order-actions">
+                    <fieldset className="payment-picker">
+                      <legend>Mode of payment</legend>
+                      <button type="button" className={`payment-option ${paymentMode === "CASH" ? "selected" : ""}`} aria-pressed={paymentMode === "CASH"} onClick={() => setPaymentMode("CASH")}>
+                        <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="6" width="18" height="12" rx="2"/><circle cx="12" cy="12" r="2.5"/><path d="M6 9h.01M18 15h.01"/></svg>Cash
+                      </button>
+                      <button type="button" className={`payment-option ${paymentMode === "ONLINE" ? "selected" : ""}`} aria-pressed={paymentMode === "ONLINE"} onClick={() => setPaymentMode("ONLINE")}>
+                        <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="6" y="2.5" width="12" height="19" rx="2.5"/><path d="M10 5h4M11 18.5h2"/></svg>Online
+                      </button>
+                    </fieldset>
+                    <button className="button primary" onClick={placeOrder}>
+                      Save order <span>→</span>
+                    </button>
+                  </div>
                 </div>
               </>
             ) : (
@@ -619,6 +652,7 @@ function App() {
                 : "Your business is right where you left it."}
             </p>
             <form
+              autoComplete="off"
               onSubmit={(e) =>
                 submitAuth(e, route === "/register" ? "register" : "login")
               }
@@ -665,9 +699,10 @@ function App() {
                 : "New to BikriBook?"}{" "}
               <button
                 className="text-button"
-                onClick={() =>
-                  go(route === "/register" ? "/auth" : "/register")
-                }
+                onClick={() => {
+                  clearAuthForm();
+                  go(route === "/register" ? "/auth" : "/register");
+                }}
               >
                 {route === "/register" ? "Sign In" : "Sign Up"}
               </button>

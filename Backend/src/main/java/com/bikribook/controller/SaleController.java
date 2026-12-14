@@ -48,6 +48,7 @@ public class SaleController {
                     HttpStatus.BAD_REQUEST, "At least one order item is required");
         Sale s = new Sale();
         s.setUser(user(a));
+        s.setPaymentMode(r.paymentMode());
         BigDecimal total = BigDecimal.ZERO;
         for (ItemRequest i : r.items()) {
             if (i.quantity() < 1)
@@ -75,12 +76,15 @@ public class SaleController {
                 s.getId(),
                 s.getCreatedAt(),
                 s.getTotal(),
+                s.getPaymentMode(),
                 s.getItems().stream()
                         .map(i -> new Item(i.getItemName(), i.getQuantity(), i.getRate(), i.getSubtotal()))
                         .toList());
     }
 
-    public record Request(@NotNull @Valid List<ItemRequest> items) {}
+    public record Request(
+            @NotNull PaymentMode paymentMode,
+            @NotNull @Valid List<ItemRequest> items) {}
 
     public record ItemRequest(
             @NotBlank String itemName,
@@ -89,5 +93,6 @@ public class SaleController {
 
     public record Item(String itemName, int quantity, BigDecimal rate, BigDecimal subtotal) {}
 
-    public record Response(Long id, LocalDateTime createdAt, BigDecimal total, List<Item> items) {}
+    public record Response(
+            Long id, LocalDateTime createdAt, BigDecimal total, PaymentMode paymentMode, List<Item> items) {}
 }
