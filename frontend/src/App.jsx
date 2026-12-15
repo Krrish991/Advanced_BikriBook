@@ -3,6 +3,7 @@ import "./App.css";
 import GoogleButton from "./GoogleButton";
 
 const API = import.meta.env.VITE_API_URL || "http://localhost:8081";
+const QUANTITY_WARNING = "Please select item quantity first before saving the order.";
 const businessDateToday = () => {
   const parts = new Intl.DateTimeFormat("en-CA", {
     timeZone: "Asia/Kolkata", year: "numeric", month: "2-digit", day: "2-digit",
@@ -245,9 +246,17 @@ function App() {
         quantity: quantities[x.id],
         rate: x.price,
       }));
-    if (!items.length) return;
+    if (!items.length) {
+      showNotice(QUANTITY_WARNING);
+      return;
+    }
     if (!paymentMode) {
       showNotice("Select Cash or Online before saving the order.");
+      return;
+    }
+    const orderTotal = items.reduce((sum, item) => sum + item.rate * item.quantity, 0);
+    if (!Number.isFinite(orderTotal) || orderTotal <= 0) {
+      showNotice("Order total must be greater than zero.");
       return;
     }
     try {
@@ -262,6 +271,11 @@ function App() {
     } catch (e) {
       showNotice(e.message);
     }
+  }
+  function changeOrderQuantity(itemId, change) {
+    const quantity = Math.max(0, (quantities[itemId] || 0) + change);
+    setQuantities((current) => ({ ...current, [itemId]: quantity }));
+    if (quantity > 0 && notice === QUANTITY_WARNING) setNotice("");
   }
   const field = (key, placeholder, type = "text", required = true) => (
     <input
@@ -496,13 +510,7 @@ function App() {
                         <div className="quantity">
                           <button
                             onClick={() =>
-                              setQuantities({
-                                ...quantities,
-                                [x.id]: Math.max(
-                                  0,
-                                  (quantities[x.id] || 0) - 1,
-                                ),
-                              })
+                              changeOrderQuantity(x.id, -1)
                             }
                           >
                             −
@@ -510,10 +518,7 @@ function App() {
                           <b>{quantities[x.id] || 0}</b>
                           <button
                             onClick={() =>
-                              setQuantities({
-                                ...quantities,
-                                [x.id]: (quantities[x.id] || 0) + 1,
-                              })
+                              changeOrderQuantity(x.id, 1)
                             }
                           >
                             +

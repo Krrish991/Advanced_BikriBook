@@ -73,6 +73,24 @@ class SaleControllerTest {
     }
 
     @Test
+    void createRejectsZeroQuantityWithoutSaving() {
+        ResponseStatusException error = assertThrows(ResponseStatusException.class,
+                () -> controller.create(auth, requestWithQuantity(LocalDate.now(BUSINESS_ZONE), 0)));
+
+        assertEquals(400, error.getStatusCode().value());
+        verify(sales, never()).save(org.mockito.ArgumentMatchers.any(Sale.class));
+    }
+
+    @Test
+    void createRejectsNegativeQuantityWithoutSaving() {
+        ResponseStatusException error = assertThrows(ResponseStatusException.class,
+                () -> controller.create(auth, requestWithQuantity(LocalDate.now(BUSINESS_ZONE), -1)));
+
+        assertEquals(400, error.getStatusCode().value());
+        verify(sales, never()).save(org.mockito.ArgumentMatchers.any(Sale.class));
+    }
+
+    @Test
     void todaysCreateUsesTheBusinessDateAndComputesTotals() {
         LocalDate today = LocalDate.now(BUSINESS_ZONE);
         when(sales.save(any(Sale.class))).thenAnswer(invocation -> invocation.getArgument(0));
@@ -108,7 +126,15 @@ class SaleControllerTest {
     }
 
     private SaleController.Request request(LocalDate date, PaymentMode mode) {
+        return requestWithQuantity(date, 2, mode);
+    }
+
+    private SaleController.Request requestWithQuantity(LocalDate date, int quantity) {
+        return requestWithQuantity(date, quantity, PaymentMode.CASH);
+    }
+
+    private SaleController.Request requestWithQuantity(LocalDate date, int quantity, PaymentMode mode) {
         return new SaleController.Request(mode,
-                List.of(new SaleController.ItemRequest("Tea", 2, new java.math.BigDecimal("10.00"))), date);
+                List.of(new SaleController.ItemRequest("Tea", quantity, new java.math.BigDecimal("10.00"))), date);
     }
 }
