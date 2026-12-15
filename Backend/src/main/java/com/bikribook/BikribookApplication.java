@@ -8,5 +8,6 @@ public class BikribookApplication {
 
     public static void main(String[] args) {
         SpringApplication.run(BikribookApplication.class, args);
+        System.out.println("Bikribook Application is running...");
     }
 }
