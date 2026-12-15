@@ -58,6 +58,7 @@ function App() {
   const [route, setRoute] = useState(location.pathname),
     [token, setToken] = useState(localStorage.getItem("bikribook-token"));
   const [notice, setNotice] = useState(""),
+    [noticeType, setNoticeType] = useState("info"),
     [busy, setBusy] = useState(false),
     [userName, setUserName] = useState("");
   const [menu, setMenu] = useState([]),
@@ -71,6 +72,10 @@ function App() {
     [editing, setEditing] = useState(null);
   const [paymentMode, setPaymentMode] = useState("");
   const pastSalesReadOnly = date < businessDateToday();
+  const showNotice = (message, type = "error") => {
+    setNoticeType(type);
+    setNotice(message);
+  };
   const [form, setForm] = useState({ name: "", email: "", password: "" });
   const [visiblePasswords, setVisiblePasswords] = useState({});
   const clearAuthForm = () => {
@@ -78,24 +83,24 @@ function App() {
     setVisiblePasswords({});
   };
   const [recovery, setRecovery] = useState({ step: "email", email: "", question: "", questionKey: "", resetToken: "", googleCredential: "" });
+  const go = (path) => {
+    history.pushState({}, "", path);
+    setRoute(path);
+    setNotice("");
+  };
   const onGoogleCredential = useCallback(async (credential) => {
     setBusy(true); setNotice("");
     try {
       const d = await request("/api/auth/google", { method: "POST", body: JSON.stringify({ credential }) });
       setProfile(null); setProfileStatus("loading"); setProfileError("");
       localStorage.setItem("bikribook-token", d.token); setToken(d.token); setUserName(d.user.name); go("/dashboard");
-    } catch (e) { setNotice(e.message); }
+    } catch (e) { showNotice(e.message); }
     finally { setBusy(false); }
   }, []);
   const onGoogleRecoveryCredential = useCallback((credential) => {
     setRecovery((current) => ({ ...current, step: "google-password", googleCredential: credential }));
     setNotice("");
   }, []);
-  const go = (path) => {
-    history.pushState({}, "", path);
-    setRoute(path);
-    setNotice("");
-  };
   useEffect(() => {
     const pop = () => { setRoute(location.pathname); setDate(selectedDateFromUrl()); };
     addEventListener("popstate", pop);
@@ -113,7 +118,7 @@ function App() {
       setSales(s.sales || s);
       setPaymentSummary(paymentTotals);
     } catch (e) {
-      if (!e.message.includes("404")) setNotice(e.message);
+      if (!e.message.includes("404")) showNotice(e.message);
     }
   }, [token, date]);
   const loadProfile = useCallback(async () => {
@@ -173,9 +178,9 @@ function App() {
   async function submitAuth(e, mode) {
     e.preventDefault();
     if (mode === "register") {
-      if (form.password !== form.confirmPassword) { setNotice("Passwords do not match"); return; }
-      if (!isStrongPassword(form.password)) { setNotice("Use at least 8 characters with uppercase, lowercase, a number, and a special character."); return; }
-      if (!form.securityQuestion || !form.securityAnswer?.trim()) { setNotice("Choose a security question and enter its answer."); return; }
+      if (form.password !== form.confirmPassword) { showNotice("Passwords do not match"); return; }
+      if (!isStrongPassword(form.password)) { showNotice("Use at least 8 characters with uppercase, lowercase, a number, and a special character."); return; }
+      if (!form.securityQuestion || !form.securityAnswer?.trim()) { showNotice("Choose a security question and enter its answer."); return; }
     }
     setBusy(true);
     setNotice("");
@@ -186,8 +191,8 @@ function App() {
           body: JSON.stringify(form),
         });
         clearAuthForm();
-        setNotice("Account created. Please sign in.");
         go("/auth");
+        showNotice("Account created. Please sign in.", "success");
       } else {
         const d = await request("/api/auth/login", {
           method: "POST",
@@ -202,7 +207,7 @@ function App() {
         go("/dashboard");
       }
     } catch (e2) {
-      setNotice(e2.message);
+      showNotice(e2.message);
     } finally {
       setBusy(false);
     }
@@ -223,14 +228,14 @@ function App() {
       setEditing(null);
       e.currentTarget.reset();
       await load();
-      setNotice("Menu item saved");
+      showNotice("Menu item saved", "success");
     } catch (e2) {
-      setNotice(e2.message);
+      showNotice(e2.message);
     }
   }
   async function placeOrder() {
     if (pastSalesReadOnly) {
-      setNotice("Past sales are read-only. You cannot modify historical orders.");
+      showNotice("Past sales are read-only. You cannot modify historical orders.");
       return;
     }
     const items = menu
@@ -242,7 +247,7 @@ function App() {
       }));
     if (!items.length) return;
     if (!paymentMode) {
-      setNotice("Select Cash or Online before saving the order.");
+      showNotice("Select Cash or Online before saving the order.");
       return;
     }
     try {
@@ -253,9 +258,9 @@ function App() {
       setQuantities({});
       setPaymentMode("");
       await load();
-      setNotice("Order recorded");
+      showNotice("Order recorded", "success");
     } catch (e) {
-      setNotice(e.message);
+      showNotice(e.message);
     }
   }
   const field = (key, placeholder, type = "text", required = true) => (
@@ -335,8 +340,8 @@ function App() {
             />
           </label>
         </section>
-        {pastSalesReadOnly && <div className="notice" role="status">Past sales are read-only. You cannot modify historical orders.</div>}
-        {notice && <div className={`notice ${notice === "Select Cash or Online before saving the order." ? "payment-warning" : ""}`}>{notice}</div>}
+        {pastSalesReadOnly && <div className="notice notice--error" role="alert">Past sales are read-only. You cannot modify historical orders.</div>}
+        {notice && <div className={`notice notice--${noticeType}`} role={noticeType === "error" ? "alert" : "status"}>{notice}</div>}
         <div className="stats">
           <article className="stat-card accent-card">
             <span>
@@ -368,8 +373,8 @@ function App() {
           <div><span>Combined total sales</span><strong>₹{Number(paymentSummary.combinedSales || 0).toFixed(2)}</strong></div>
         </section>
        
-        {profileStatus === "loading" && <div className="notice">Loading business profile…</div>}
-        {profileStatus === "error" && <div className="notice">{profileError}</div>}
+        {profileStatus === "loading" && <div className="notice notice--info">Loading business profile…</div>}
+        {profileStatus === "error" && <div className="notice notice--error" role="alert">{profileError}</div>}
         <div className="content-grid">
           <section className="panel">
             <div className="panel-heading">
@@ -450,7 +455,7 @@ function App() {
                             });
                             await load();
                           } catch (e) {
-                            setNotice(e.message);
+                            showNotice(e.message);
                           }
                         }
                       }}
@@ -625,15 +630,15 @@ function App() {
               if (!isStrongPassword(password)) throw new Error("Use at least 8 characters with uppercase, lowercase, a number, and a special character.");
               if (password !== confirmPassword) throw new Error("Passwords do not match.");
               await request("/api/auth/google/set-password", { method: "POST", body: JSON.stringify({ credential: recovery.googleCredential, password, confirmPassword }) });
-              setRecovery({ step: "email", email: "", question: "", questionKey: "", resetToken: "", googleCredential: "" }); setNotice("Password updated. You can sign in now.");
+              setRecovery({ step: "email", email: "", question: "", questionKey: "", resetToken: "", googleCredential: "" }); showNotice("Password updated. You can sign in now.", "success");
             } else {
               const password = String(f.get("password") || ""), confirmPassword = String(f.get("confirmPassword") || "");
               if (!isStrongPassword(password)) throw new Error("Use at least 8 characters with uppercase, lowercase, a number, and a special character.");
               if (password !== confirmPassword) throw new Error("Passwords do not match.");
               await request("/api/password-reset/reset", { method: "POST", body: JSON.stringify({ resetToken: recovery.resetToken, password, confirmPassword }) });
-              setRecovery({ step: "email", email: "", question: "", questionKey: "", resetToken: "" }); setNotice("Password updated. You can sign in now.");
+              setRecovery({ step: "email", email: "", question: "", questionKey: "", resetToken: "" }); showNotice("Password updated. You can sign in now.", "success");
             }
-          } catch (err) { setNotice(err.message); }
+          } catch (err) { showNotice(err.message); }
         }}>
           {recovery.step === "email" && <><label>Email address</label><input name="email" type="email" placeholder="you@business.com" required /></>}
           {recovery.step === "answer" && <><label>Email address</label><input value={recovery.email} readOnly /><label>{recovery.question}</label><input name="answer" autoComplete="off" required /></>}
@@ -642,7 +647,7 @@ function App() {
           {recovery.step !== "google-password" && <button className="button primary full">{recovery.step === "email" ? "Continue" : recovery.step === "answer" ? "Verify answer" : "Reset password"}</button>}
           {recovery.step === "google-password" && <button className="button primary full">Set new password</button>}
         </form>
-        {notice && <p className="notice">{notice}</p>}
+        {notice && <p className={`notice notice--${noticeType}`} role={noticeType === "error" ? "alert" : "status"}>{notice}</p>}
         <button className="text-button" onClick={() => go("/auth")}>← Back to sign in</button>
       </div></div></div>
     );  if (route === "/register" || route === "/auth")
@@ -744,7 +749,7 @@ function App() {
             </form>
             <div className="google-divider"><span>or</span></div>
             <GoogleButton text={route === "/register" ? "signup_with" : "signin_with"} onCredential={onGoogleCredential} disabled={busy} />
-            {notice && <p className="notice">{notice}</p>}
+            {notice && <p className={`notice notice--${noticeType}`} role={noticeType === "error" ? "alert" : "status"}>{notice}</p>}
             <p className="switch-auth">
               {route === "/register"
                 ? "Already have an account?"

@@ -14,6 +14,7 @@ function Register() {
   const [shown, setShown] = useState({});
 
   const [message, setMessage] = useState("");
+  const [messageType, setMessageType] = useState("error");
   const [loading, setLoading] = useState(false);
 
   const handleChange = (e) => {
@@ -25,8 +26,8 @@ function Register() {
 
   const handleSubmit = async (e) => {
     e.preventDefault();
-    if (formData.password !== formData.confirmPassword) { setMessage("Passwords do not match"); return; }
-    if (!/^(?=.*[A-Z])(?=.*[a-z])(?=.*\d)(?=.*[^A-Za-z0-9\s]).{8,}$/.test(formData.password)) { setMessage("Use at least 8 characters with uppercase, lowercase, a number, and a special character."); return; }
+    if (formData.password !== formData.confirmPassword) { setMessageType("error"); setMessage("Passwords do not match"); return; }
+    if (!/^(?=.*[A-Z])(?=.*[a-z])(?=.*\d)(?=.*[^A-Za-z0-9\s]).{8,}$/.test(formData.password)) { setMessageType("error"); setMessage("Use at least 8 characters with uppercase, lowercase, a number, and a special character."); return; }
     setLoading(true);
     setMessage("");
 
@@ -46,8 +47,10 @@ function Register() {
       }
 
       setMessage(data.message);
+      setMessageType("success");
       setFormData({ name: "", businessName: "", ownerName: "", email: "", password: "", confirmPassword: "", securityQuestion: "", securityAnswer: "" });
     } catch (error) {
+      setMessageType("error");
       setMessage(error.message);
     } finally {
       setLoading(false);
@@ -134,7 +137,7 @@ function Register() {
         </button>
       </form>
 
-      <p>{message}</p>
+      {message && <p className={`notice notice--${messageType}`} role={messageType === "error" ? "alert" : "status"}>{message}</p>}
     </div>
   );
 }
