@@ -3,6 +3,20 @@ import "./App.css";
 import GoogleButton from "./GoogleButton";
 
 const API = import.meta.env.VITE_API_URL || "http://localhost:8081";
+const businessDateToday = () => {
+  const parts = new Intl.DateTimeFormat("en-CA", {
+    timeZone: "Asia/Kolkata", year: "numeric", month: "2-digit", day: "2-digit",
+  }).formatToParts(new Date());
+  const values = Object.fromEntries(parts.map(({ type, value }) => [type, value]));
+  return `${values.year}-${values.month}-${values.day}`;
+};
+const selectedDateFromUrl = () => {
+  const value = new URLSearchParams(location.search).get("date");
+  if (!value || !/^\d{4}-\d{2}-\d{2}$/.test(value)) return businessDateToday();
+  const parsed = new Date(`${value}T00:00:00Z`);
+  return !Number.isNaN(parsed.getTime()) && parsed.toISOString().slice(0, 10) === value
+    ? value : businessDateToday();
+};
 const isStrongPassword = (value = "") => value.length >= 8 && /[A-Z]/.test(value) && /[a-z]/.test(value) && /[0-9]/.test(value) && /[^A-Za-z0-9\s]/.test(value);
 function passwordInput(name, placeholder, visible, setVisible) {
   return <div className="password-input-wrap"><input name={name} type={visible[name] ? "text" : "password"} placeholder={placeholder} required autoComplete={name === "password" ? "new-password" : "new-password"} /><button type="button" className="password-toggle" aria-label={visible[name] ? "Hide password" : "Show password"} onClick={() => setVisible({ ...visible, [name]: !visible[name] })}>{visible[name] ? "Hide" : "Show"}</button></div>;
@@ -52,10 +66,11 @@ function App() {
   const [paymentSummary, setPaymentSummary] = useState({ cashSales: 0, onlineSales: 0, combinedSales: 0 });
   const [profileStatus, setProfileStatus] = useState("loading");
   const [profileError, setProfileError] = useState("");
-  const [date, setDate] = useState(new Date().toISOString().slice(0, 10)),
+  const [date, setDate] = useState(selectedDateFromUrl),
     [quantities, setQuantities] = useState({}),
     [editing, setEditing] = useState(null);
   const [paymentMode, setPaymentMode] = useState("");
+  const pastSalesReadOnly = date < businessDateToday();
   const [form, setForm] = useState({ name: "", email: "", password: "" });
   const [visiblePasswords, setVisiblePasswords] = useState({});
   const clearAuthForm = () => {
@@ -82,7 +97,7 @@ function App() {
     setNotice("");
   };
   useEffect(() => {
-    const pop = () => setRoute(location.pathname);
+    const pop = () => { setRoute(location.pathname); setDate(selectedDateFromUrl()); };
     addEventListener("popstate", pop);
     return () => removeEventListener("popstate", pop);
   }, []);
@@ -214,6 +229,10 @@ function App() {
     }
   }
   async function placeOrder() {
+    if (pastSalesReadOnly) {
+      setNotice("Past sales are read-only. You cannot modify historical orders.");
+      return;
+    }
     const items = menu
       .filter((x) => quantities[x.id] > 0)
       .map((x) => ({
@@ -229,7 +248,7 @@ function App() {
     try {
       await request("/api/sales", {
         method: "POST",
-        body: JSON.stringify({ items, paymentMode }),
+        body: JSON.stringify({ items, paymentMode, date }),
       });
       setQuantities({});
       setPaymentMode("");
@@ -305,10 +324,18 @@ function App() {
             <input
               type="date"
               value={date}
-              onChange={(e) => setDate(e.target.value)}
+              required
+              onChange={(e) => {
+                const selected = e.target.value;
+                setDate(selected);
+                history.replaceState({}, "", `${location.pathname}?date=${selected}`);
+                setQuantities({});
+                setPaymentMode("");
+              }}
             />
           </label>
         </section>
+        {pastSalesReadOnly && <div className="notice" role="status">Past sales are read-only. You cannot modify historical orders.</div>}
         {notice && <div className={`notice ${notice === "Select Cash or Online before saving the order." ? "payment-warning" : ""}`}>{notice}</div>}
         <div className="stats">
           <article className="stat-card accent-card">
@@ -443,7 +470,7 @@ function App() {
               )}
             </div>
           </section>
-          <section className="panel order-panel">
+          {!pastSalesReadOnly && <section className="panel order-panel">
             <div className="panel-heading">
               <div>
                 <span className="eyebrow">NEW TRANSACTION</span>
@@ -527,7 +554,7 @@ function App() {
                 <small>Add menu items to see them here.</small>
               </div>
             )}
-          </section>
+          </section>}
         </div>
         <section className="panel sales-panel">
           <div className="panel-heading">
