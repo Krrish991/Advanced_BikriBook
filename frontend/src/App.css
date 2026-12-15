@@ -1243,3 +1243,13 @@ td b {
   display: block;
   margin: 20px auto 0;
 }
+.google-button {
+  display: flex;
+  justify-content: center;
+  width: 100%;
+  margin: 12px 0;
+}
+.google-button.disabled { opacity: 0.6; pointer-events: none; }
+.google-config-note { margin: 12px 0; color: #6b7280; font-size: 0.85rem; text-align: center; }
+.google-divider { display: flex; align-items: center; gap: 12px; margin: 14px 0; color: #6b7280; font-size: 0.85rem; }
+.google-divider::before, .google-divider::after { content: ""; height: 1px; flex: 1; background: #e5e7eb; }

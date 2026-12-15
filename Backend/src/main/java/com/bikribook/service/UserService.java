@@ -7,6 +7,7 @@ import com.bikribook.repository.BusinessProfileRepository;
 import com.bikribook.repository.SecurityAnswerRepository;
 import com.bikribook.repository.UserRepository;
 import java.util.Locale;
+import java.util.UUID;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -55,5 +56,33 @@ public class UserService {
         profile.setOwnerName(ownerName.trim());
         businessProfiles.save(profile);
         return saved;
+    }
+
+    @Transactional
+    public User findOrCreateGoogleUser(String name, String email) {
+        String normalizedEmail = email.trim().toLowerCase(Locale.ROOT);
+        return userRepository.findByEmail(normalizedEmail).orElseGet(() -> {
+            User user = new User();
+            user.setName(name == null || name.isBlank() ? normalizedEmail : name.trim());
+            user.setEmail(normalizedEmail);
+            user.setPassword(passwordEncoder.encode(UUID.randomUUID().toString()));
+            User saved = userRepository.save(user);
+            BusinessProfile profile = new BusinessProfile();
+            profile.setUser(saved);
+            profile.setBusinessName("My Business");
+            profile.setOwnerName(saved.getName());
+            businessProfiles.save(profile);
+            return saved;
+        });
+    }
+
+    @Transactional
+    public void setPasswordForEmail(String email, String password) {
+        if (password == null || !password.matches("^(?=.*[A-Z])(?=.*[a-z])(?=.*\\d)(?=.*[^A-Za-z0-9\\s]).{8,}$"))
+            throw new IllegalArgumentException("Password must be at least 8 characters and include uppercase, lowercase, number, and special character");
+        User user = userRepository.findByEmail(email.trim().toLowerCase(Locale.ROOT))
+                .orElseThrow(() -> new IllegalArgumentException("Google account is not registered"));
+        user.setPassword(passwordEncoder.encode(password));
+        userRepository.save(user);
     }
 }

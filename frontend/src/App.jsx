@@ -1,5 +1,6 @@
 ﻿import { useCallback, useEffect, useMemo, useState } from "react";
 import "./App.css";
+import GoogleButton from "./GoogleButton";
 
 const API = import.meta.env.VITE_API_URL || "http://localhost:8081";
 const isStrongPassword = (value = "") => value.length >= 8 && /[A-Z]/.test(value) && /[a-z]/.test(value) && /[0-9]/.test(value) && /[^A-Za-z0-9\s]/.test(value);
@@ -61,7 +62,20 @@ function App() {
     setForm({ name: "", email: "", password: "", confirmPassword: "", businessName: "", ownerName: "", securityQuestion: "", securityAnswer: "" });
     setVisiblePasswords({});
   };
-  const [recovery, setRecovery] = useState({ step: "email", email: "", question: "", questionKey: "", resetToken: "" });
+  const [recovery, setRecovery] = useState({ step: "email", email: "", question: "", questionKey: "", resetToken: "", googleCredential: "" });
+  const onGoogleCredential = useCallback(async (credential) => {
+    setBusy(true); setNotice("");
+    try {
+      const d = await request("/api/auth/google", { method: "POST", body: JSON.stringify({ credential }) });
+      setProfile(null); setProfileStatus("loading"); setProfileError("");
+      localStorage.setItem("bikribook-token", d.token); setToken(d.token); setUserName(d.user.name); go("/dashboard");
+    } catch (e) { setNotice(e.message); }
+    finally { setBusy(false); }
+  }, []);
+  const onGoogleRecoveryCredential = useCallback((credential) => {
+    setRecovery((current) => ({ ...current, step: "google-password", googleCredential: credential }));
+    setNotice("");
+  }, []);
   const go = (path) => {
     history.pushState({}, "", path);
     setRoute(path);
@@ -566,7 +580,8 @@ function App() {
       <div className="auth-layout recovery-layout"><div className="auth-main"><div className="auth-card recovery-card">
         <a className="brand" href="/" onClick={(e) => { e.preventDefault(); go("/"); }}><span className="brand-mark">B</span>BikriBook</a>
         <span className="eyebrow">ACCOUNT RECOVERY</span><h1>Reset your password</h1>
-        <p className="auth-copy">{recovery.step === "email" ? "Enter your registered email to find your recovery question." : recovery.step === "answer" ? `Recovery for ${recovery.email}` : "Your answer is verified. Choose a strong new password."}</p>
+        <p className="auth-copy">{recovery.step === "email" ? "Enter your registered email to find your recovery question, or continue with Google." : recovery.step === "answer" ? `Recovery for ${recovery.email}` : recovery.step === "google-password" ? "Choose a new password for your verified Google account." : "Your answer is verified. Choose a strong new password."}</p>
+        {recovery.step === "email" && <GoogleButton text="continue_with" onCredential={onGoogleRecoveryCredential} disabled={busy} />}
         <form onSubmit={async (e) => {
           e.preventDefault(); const f = new FormData(e.currentTarget);
           try {
@@ -578,6 +593,12 @@ function App() {
             } else if (recovery.step === "answer") {
               const result = await request("/api/password-reset/verify", { method: "POST", body: JSON.stringify({ email: recovery.email, answer: f.get("answer") }) });
               setRecovery({ ...recovery, step: "password", resetToken: result.resetToken }); setNotice("");
+            } else if (recovery.step === "google-password") {
+              const password = String(f.get("password") || ""), confirmPassword = String(f.get("confirmPassword") || "");
+              if (!isStrongPassword(password)) throw new Error("Use at least 8 characters with uppercase, lowercase, a number, and a special character.");
+              if (password !== confirmPassword) throw new Error("Passwords do not match.");
+              await request("/api/auth/google/set-password", { method: "POST", body: JSON.stringify({ credential: recovery.googleCredential, password, confirmPassword }) });
+              setRecovery({ step: "email", email: "", question: "", questionKey: "", resetToken: "", googleCredential: "" }); setNotice("Password updated. You can sign in now.");
             } else {
               const password = String(f.get("password") || ""), confirmPassword = String(f.get("confirmPassword") || "");
               if (!isStrongPassword(password)) throw new Error("Use at least 8 characters with uppercase, lowercase, a number, and a special character.");
@@ -589,9 +610,10 @@ function App() {
         }}>
           {recovery.step === "email" && <><label>Email address</label><input name="email" type="email" placeholder="you@business.com" required /></>}
           {recovery.step === "answer" && <><label>Email address</label><input value={recovery.email} readOnly /><label>{recovery.question}</label><input name="answer" autoComplete="off" required /></>}
-          {recovery.step === "password" && <><label>New password</label>{passwordInput("password", "Create a strong password", visiblePasswords, setVisiblePasswords)}<PasswordRules /><label>Confirm Password</label>{passwordInput("confirmPassword", "Re-enter your password", visiblePasswords, setVisiblePasswords)}</>}
+          {(recovery.step === "password" || recovery.step === "google-password") && <><label>New password</label>{passwordInput("password", "Create a strong password", visiblePasswords, setVisiblePasswords)}<PasswordRules /><label>Confirm Password</label>{passwordInput("confirmPassword", "Re-enter your password", visiblePasswords, setVisiblePasswords)}</>}
           {recovery.step !== "email" && <button type="button" className="text-button" onClick={() => { setRecovery({ ...recovery, step: recovery.step === "password" ? "answer" : "email", resetToken: "" }); setNotice(""); }}>Back</button>}
-          <button className="button primary full">{recovery.step === "email" ? "Continue" : recovery.step === "answer" ? "Verify answer" : "Reset password"}</button>
+          {recovery.step !== "google-password" && <button className="button primary full">{recovery.step === "email" ? "Continue" : recovery.step === "answer" ? "Verify answer" : "Reset password"}</button>}
+          {recovery.step === "google-password" && <button className="button primary full">Set new password</button>}
         </form>
         {notice && <p className="notice">{notice}</p>}
         <button className="text-button" onClick={() => go("/auth")}>← Back to sign in</button>
@@ -693,6 +715,8 @@ function App() {
                 <span>→</span>
               </button>
             </form>
+            <div className="google-divider"><span>or</span></div>
+            <GoogleButton text={route === "/register" ? "signup_with" : "signin_with"} onCredential={onGoogleCredential} disabled={busy} />
             {notice && <p className="notice">{notice}</p>}
             <p className="switch-auth">
               {route === "/register"
